@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Memrise 🌱</title>
+
+<style>
+/* ═══════════════════════════════ BASE ═══════════════════════════════ */
+:root{
+  --bg:#FFF8F2;
+  --white:#FFFFFF;
+  --shadow:0 4px 20px rgba(0,0,0,.10);
+  --shadow-lg:0 8px 32px rgba(0,0,0,.14);
+  --r:20px; --rl:28px; --rxl:36px;
+  --anim:cubic-bezier(.34,1.56,.64,1);
+  --font-head:'Trebuchet MS','Comic Sans MS',cursive,sans-serif;
+  --font-body:-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Rounded','Arial Rounded MT Bold',Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:var(--font-body);background:var(--bg);min-height:100vh;overflow-x:hidden}
+
+/* ═══════════════════════════════ LOADING ══════════════════════════════ */
+#loadScreen{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(160deg,#FF6B9D,#FFB347,#4FC3F7);transition:opacity .3s;will-change:opacity}
+#loadScreen.gone{opacity:0;pointer-events:none}
+.ls-emoji{font-size:64px;animation:lsBounce 1s var(--anim) infinite alternate}
+.ls-title{font-family:var(--font-head);font-size:clamp(32px,7vw,54px);font-weight:900;color:#fff;text-shadow:3px 4px 0 rgba(0,0,0,.15);margin-top:12px}
+.ls-sub{color:rgba(255,255,255,.9);font-size:17px;font-weight:700;margin-top:6px}
+.ls-dots{display:flex;gap:12px;margin-top:24px}
+.ls-dot{width:14px;height:14px;border-radius:50%;background:#fff;animation:lsDot .8s ease-in-out infinite}
+.ls-dot:nth-child(2){animation-delay:.16s}.ls-dot:nth-child(3){animation-delay:.32s}
+@keyframes lsBounce{from{transform:scale(1) rotate(-5deg)}to{transform:scale(1.15) rotate(5deg)}}
+@keyframes lsDot{0%,100%{transform:translateY(0);opacity:.6}50%{transform:translateY(-14px);opacity:1}}
+
+/* ═══════════════════════════════ NAV BAR ══════════════════════════════ */
+.navbar{background:linear-gradient(135deg,#FF6B9D,#FF9A56);padding:0;position:sticky;top:0;z-index:500;box-shadow:0 3px 16px rgba(255,107,157,.3)}
+.nav-inner{display:flex;align-items:center;gap:0;overflow-x:auto;scrollbar-width:none;padding:0 8px}
+.nav-inner::-webkit-scrollbar{display:none}
+.nav-btn{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 14px;border:none;background:none;cursor:pointer;font-family:var(--font-body);color:rgba(255,255,255,.75);font-size:11px;font-weight:800;transition:all .2s;border-bottom:3px solid transparent;text-transform:uppercase;letter-spacing:.3px;white-space:nowrap}
+.nav-btn .nav-ico{font-size:22px;transition:transform .2s}
+.nav-btn:hover{color:white}.nav-btn:hover .nav-ico{transform:scale(1.15)}
+.nav-btn.active{color:white;border-bottom-color:white;background:rgba(255,255,255,.12)}
+.nav-btn.active .nav-ico{transform:scale(1.2)}
+
+/* ═══════════════════════════════ PAGES ════════════════════════════════ */
+.page{display:none;min-height:100vh;padding-bottom:60px}
+.page.show{display:block}
+.page-header{background:linear-gradient(135deg,#FF6B9D,#FF9A56);padding:20px 16px 24px;text-align:center;position:relative;overflow:hidden}
+.page-header::before{content:'';position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg width='80' height='80' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='40' cy='40' r='28' fill='%23fff' fill-opacity='.05'/%3E%3C/svg%3E")}
+.ph-inner{position:relative}
+.ph-title{font-family:var(--font-head);font-size:clamp(26px,6vw,42px);font-weight:900;color:#fff;text-shadow:3px 3px 0 rgba(0,0,0,.12)}
+.ph-sub{color:rgba(255,255,255,.92);font-size:14px;font-weight:700;margin-top:4px}
+
+/* ═══════════════════════════════ HOME PAGE ════════════════════════════ */
+.home-hero{background:linear-gradient(160deg,#FF6B9D 0%,#FF9A56 50%,#FFD93D 100%);padding:28px 20px 36px;text-align:center;position:relative;overflow:hidden}
+.home-hero::after{content:'';position:absolute;bottom:-2px;left:0;right:0;height:30px;background:var(--bg);border-radius:30px 30px 0 0}
+.hero-emoji{font-size:72px;display:block;animation:heroBounce 2.5s ease-in-out infinite}
+@keyframes heroBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.hero-title{font-family:var(--font-head);font-size:clamp(32px,7vw,52px);font-weight:900;color:#fff;text-shadow:4px 4px 0 rgba(0,0,0,.15);margin-top:8px}
+.hero-sub{color:rgba(255,255,255,.93);font-size:clamp(14px,3vw,17px);font-weight:700;margin-top:6px;line-height:1.4}
+
+/* Stars ticker on home */
+.home-stars{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:18px;background:rgba(255,255,255,.2);border-radius:50px;padding:12px 24px;width:fit-content;margin-left:auto;margin-right:auto;cursor:pointer;transition:all .2s;border:2px solid rgba(255,255,255,.35)}
+.home-stars:hover{background:rgba(255,255,255,.32);transform:scale(1.04)}
+.hs-emoji{font-size:28px;animation:spin3s 3s linear infinite}
+@keyframes spin3s{0%,88%,100%{transform:rotate(0)}94%{transform:rotate(360deg)}}
+.hs-num{font-family:var(--font-head);font-size:26px;font-weight:900;color:#fff}
+.hs-label{font-size:13px;font-weight:800;color:rgba(255,255,255,.85)}
+
+/* Voice row on home */
+.home-voice-row{display:flex;justify-content:center;margin:0 16px;margin-top:16px}
+.voice-big-btn{display:flex;align-items:center;gap:10px;background:white;border:none;border-radius:50px;padding:14px 28px;font-family:var(--font-body);font-size:15px;font-weight:800;color:#FF6B9D;cursor:pointer;box-shadow:var(--shadow);transition:all .22s var(--anim)}
+.voice-big-btn:hover{transform:translateY(-3px) scale(1.04);box-shadow:var(--shadow-lg)}
+.voice-big-btn.on{background:#E74C3C;color:#fff;animation:vbPulse 1.2s ease-in-out infinite}
+.voice-big-btn .vb-ico{font-size:24px}
+@keyframes vbPulse{0%,100%{box-shadow:0 0 0 0 rgba(231,76,60,.4)}60%{box-shadow:0 0 0 14px rgba(231,76,60,0)}}
+.voice-status-bar{background:#FFF0F5;border:2px solid #FFB3CC;border-radius:14px;padding:10px 16px;margin:10px 16px 0;font-size:13px;font-weight:700;color:#FF6B9D;display:none;align-items:center;gap:8px}
+.voice-status-bar.show{display:flex}
+.vsb-dot{width:9px;height:9px;border-radius:50%;background:#FF6B9D;animation:lsDot .6s ease-in-out infinite}
+
+/* Domain grid on home */
+.section-title{font-family:var(--font-head);font-size:20px;font-weight:800;color:#2d3436;padding:20px 16px 10px}
+.domain-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;padding:0 16px 20px}
+@media(min-width:500px){.domain-grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:700px){.domain-grid{grid-template-columns:repeat(4,1fr)}}
+.domain-card{border-radius:var(--rl);padding:22px 10px 18px;text-align:center;cursor:pointer;transition:all .25s var(--anim);box-shadow:var(--shadow);position:relative;overflow:hidden;border:3px solid transparent;min-height:130px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.domain-card:hover{transform:translateY(-6px) scale(1.04);box-shadow:var(--shadow-lg)}
+.domain-card:active{transform:scale(.95)}
+.dc-emoji{font-size:42px;line-height:1;display:block}
+.dc-name{font-family:var(--font-head);font-size:15px;font-weight:800;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.2);line-height:1.2}
+.dc-count{font-size:11px;color:rgba(255,255,255,.82);font-weight:700}
+.dc-prog{position:absolute;bottom:0;left:0;right:0;height:5px;background:rgba(0,0,0,.15);border-radius:0 0 var(--rl) var(--rl)}
+.dc-prog-fill{height:100%;border-radius:0 0 var(--rl) var(--rl);background:rgba(255,255,255,.5);transition:width .6s ease}
+
+/* ═══════════════════════════════ LEARN PAGE ════════════════════════════ */
+/* Domain selector — large scrollable tiles */
+.domain-selector{padding:16px 16px 0;overflow-x:auto;scrollbar-width:none}
+.domain-selector::-webkit-scrollbar{display:none}
+.ds-row{display:flex;gap:10px;min-width:max-content;padding-bottom:4px}
+.ds-tile{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:5px;padding:14px 18px;border-radius:var(--r);border:3px solid transparent;cursor:pointer;transition:all .22s var(--anim);background:white;box-shadow:0 3px 12px rgba(0,0,0,.08);min-width:90px}
+.ds-tile:hover{transform:translateY(-4px)}
+.ds-tile.active{transform:translateY(-5px) scale(1.06);box-shadow:var(--shadow-lg);border-color:rgba(255,255,255,.4)}
+.dst-emoji{font-size:30px;line-height:1}
+.dst-label{font-size:12px;font-weight:800;text-align:center;line-height:1.2}
+
+/* Subcat row */
+.subcat-row{display:flex;gap:8px;padding:12px 16px 0;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}
+.subcat-row::-webkit-scrollbar{display:none}
+.sc-btn{flex:0 0 auto;padding:9px 16px;border-radius:50px;border:2.5px solid #e0e0e0;background:white;font-family:var(--font-body);font-size:13px;font-weight:800;cursor:pointer;color:#636e72;transition:all .18s;white-space:nowrap}
+.sc-btn.active{color:white;border-color:transparent}
+.sc-btn:hover{transform:translateY(-2px)}
+
+/* Search */
+.search-wrap{padding:12px 16px 0}
+.search-box{background:white;border-radius:50px;padding:12px 20px;display:flex;align-items:center;gap:10px;box-shadow:0 3px 12px rgba(0,0,0,.08);border:2.5px solid transparent;transition:border .2s}
+.search-box:focus-within{border-color:#FF6B9D}
+.search-box input{flex:1;border:none;outline:none;font-family:var(--font-body);font-size:15px;font-weight:700;color:#2d3436;background:transparent}
+.search-box input::placeholder{color:#b2bec3}
+.search-clear{font-size:18px;cursor:pointer;opacity:.45;display:none;line-height:1}
+.search-clear.show{display:block}
+
+/* Word grid */
+.word-section{padding:12px 16px 24px}
+.word-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px}
+.wcard{border-radius:var(--rl);padding:18px 12px 16px;text-align:center;cursor:pointer;transition:all .25s var(--anim);position:relative;overflow:hidden;box-shadow:var(--shadow);border:3px solid transparent;min-height:140px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.wcard:hover{transform:translateY(-6px) scale(1.05);box-shadow:var(--shadow-lg)}
+.wcard:active{transform:scale(.92)}
+.wcard.learned{box-shadow:0 6px 22px rgba(0,184,148,.25)}
+.wcard .wc-learned-badge{position:absolute;top:8px;right:10px;background:rgba(255,255,255,.35);border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:white}
+.wc-emoji{font-size:42px;line-height:1;display:block}
+.wc-word{font-family:var(--font-head);font-size:15px;font-weight:800;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.2);line-height:1.2}
+.wc-cat{font-size:10px;color:rgba(255,255,255,.8);font-weight:700;background:rgba(0,0,0,.12);border-radius:50px;padding:2px 8px}
+
+/* Empty state */
+.empty-state{grid-column:1/-1;text-align:center;padding:48px 20px;color:#b2bec3}
+.es-emoji{font-size:60px;display:block;margin-bottom:12px}
+
+/* ═══════════════════════════════ WORD POPUP ═══════════════════════════ */
+.popup-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:1000;padding-bottom:0}
+@media(min-width:560px){.popup-bg{align-items:center;padding:20px}}
+.popup-bg.show{display:flex}
+.popup-sheet{background:white;border-radius:var(--rxl) var(--rxl) 0 0;padding:24px 20px 32px;max-width:520px;width:100%;animation:slideUp .4s var(--anim);position:relative;max-height:92vh;overflow-y:auto}
+@media(min-width:560px){.popup-sheet{border-radius:var(--rxl);animation:popIn .4s var(--anim)}}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@keyframes popIn{from{transform:scale(.4) rotate(-4deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
+
+/* Drag handle */
+.popup-handle{width:44px;height:5px;border-radius:3px;background:#e0e0e0;margin:0 auto 18px}
+/* Domain badge */
+.popup-badge{display:inline-flex;align-items:center;gap:6px;border-radius:50px;padding:5px 16px;font-size:12px;font-weight:900;color:white;margin-bottom:14px;text-transform:uppercase;letter-spacing:.4px}
+/* Emoji */
+.popup-emoji-wrap{font-size:80px;line-height:1;text-align:center;display:block;margin-bottom:10px;animation:emojiPop .5s var(--anim)}
+@keyframes emojiPop{from{transform:scale(0) rotate(-20deg)}to{transform:scale(1) rotate(0)}}
+/* Word */
+.popup-word{font-family:var(--font-head);font-size:34px;font-weight:900;color:#2d3436;text-align:center;line-height:1.1}
+.popup-type{text-align:center;font-size:13px;color:#b2bec3;font-weight:700;margin-bottom:10px;font-style:italic}
+/* Definition */
+.popup-def-box{border-radius:18px;padding:16px 18px;margin-bottom:14px;text-align:left}
+.popup-def-label{font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;opacity:.7}
+.popup-def-text{font-size:16px;font-weight:700;color:#2d3436;line-height:1.5}
+/* Example */
+.popup-ex-box{border-radius:18px;padding:14px 18px;margin-bottom:20px;text-align:left;background:#FFF8F2;border:2px solid #FFE5CC}
+.popup-ex-label{font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;color:#FF9A56}
+.popup-ex-text{font-size:15px;font-weight:700;color:#2d3436;line-height:1.5}
+/* Say buttons row */
+.popup-say-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.popup-say{width:100%;padding:14px 10px;border:none;border-radius:16px;font-family:var(--font-body);font-size:15px;font-weight:800;cursor:pointer;color:white;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .2s;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.popup-say:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.popup-say:active{transform:scale(.97)}
+.popup-say.say-sentence{background:linear-gradient(135deg,#6C5CE7,#A29BFE);font-size:14px}
+
+/* ── ACCESSIBLE ACTION WIDGETS ── */
+.popup-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
+.action-widget{border-radius:22px;padding:18px 10px 16px;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;font-family:var(--font-body);font-weight:800;font-size:14px;transition:all .22s var(--anim);box-shadow:var(--shadow)}
+.action-widget:hover{transform:translateY(-4px) scale(1.04);box-shadow:var(--shadow-lg)}
+.action-widget:active{transform:scale(.95)}
+.aw-icon{font-size:36px;line-height:1;display:block}
+.aw-label{line-height:1.2;text-align:center}
+.aw-close{background:#F0F3FF;color:#5856D6}
+.aw-close .aw-icon-wrap{background:#5856D6;border-radius:50%;width:58px;height:58px;display:flex;align-items:center;justify-content:center;font-size:28px;margin-bottom:4px}
+.aw-know{color:#fff}
+.aw-know .aw-icon-wrap{background:rgba(255,255,255,.25);border-radius:50%;width:58px;height:58px;display:flex;align-items:center;justify-content:center;font-size:28px;margin-bottom:4px}
+
+/* ═══════════════════════════════ PROGRESS PAGE ════════════════════════ */
+/* Hero bar */
+.prog-hero{background:linear-gradient(135deg,#6C5CE7,#a29bfe);padding:24px 20px 30px;text-align:center;position:relative;overflow:hidden}
+.prog-hero::after{content:'';position:absolute;bottom:-2px;left:0;right:0;height:28px;background:var(--bg);border-radius:28px 28px 0 0}
+.ph-big-num{font-family:var(--font-head);font-size:72px;font-weight:900;color:white;line-height:1;text-shadow:4px 4px 0 rgba(0,0,0,.15)}
+.ph-big-label{font-size:16px;font-weight:800;color:rgba(255,255,255,.88);margin-top:4px}
+.ph-stars{font-size:15px;font-weight:800;color:rgba(255,255,255,.8);margin-top:8px;display:flex;align-items:center;justify-content:center;gap:6px}
+
+/* Master progress ring */
+.ring-section{display:flex;flex-direction:column;align-items:center;padding:20px 16px 10px}
+.ring-wrap{position:relative;width:180px;height:180px}
+.ring-svg{transform:rotate(-90deg)}
+.ring-track{fill:none;stroke:#EDE8F8;stroke-width:14}
+.ring-fill{fill:none;stroke-width:14;stroke-linecap:round;transition:stroke-dashoffset 1.2s ease}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.rc-pct{font-family:var(--font-head);font-size:32px;font-weight:900;color:#6C5CE7}
+.rc-label{font-size:12px;font-weight:800;color:#b2bec3}
+
+/* Domain progress cards */
+.dp-grid{display:grid;grid-template-columns:1fr;gap:12px;padding:16px 16px 24px}
+@media(min-width:500px){.dp-grid{grid-template-columns:1fr 1fr}}
+.dp-card{background:white;border-radius:var(--rl);padding:18px 18px 14px;box-shadow:var(--shadow);display:flex;align-items:center;gap:14px}
+.dp-emoji{font-size:36px;flex-shrink:0;width:58px;height:58px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:28px}
+.dp-info{flex:1;min-width:0}
+.dp-name{font-family:var(--font-head);font-size:15px;font-weight:800;color:#2d3436;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dp-sub{font-size:12px;color:#b2bec3;font-weight:700;margin-bottom:8px}
+.dp-bar-track{background:#f0f3ff;border-radius:50px;height:10px;overflow:hidden}
+.dp-bar-fill{height:100%;border-radius:50px;transition:width .8s ease}
+.dp-count{font-size:12px;font-weight:800;margin-top:5px}
+
+/* Recent words */
+.recent-section{padding:0 16px 24px}
+.recent-list{display:flex;flex-direction:column;gap:10px}
+.recent-item{background:white;border-radius:var(--r);padding:14px 16px;display:flex;align-items:center;gap:12px;box-shadow:var(--shadow);cursor:pointer;transition:all .18s}
+.recent-item:hover{transform:translateX(4px)}
+.ri-emoji{font-size:28px;flex-shrink:0}
+.ri-info{flex:1}
+.ri-word{font-family:var(--font-head);font-size:16px;font-weight:800;color:#2d3436}
+.ri-domain{font-size:11px;font-weight:700}
+.ri-arrow{font-size:18px;color:#e0e0e0}
+
+/* ═══════════════════════════════ BLOG PAGE ════════════════════════════ */
+.blog-header{background:linear-gradient(135deg,#00B894,#00CEC9);padding:24px 20px 30px;text-align:center;position:relative;overflow:hidden}
+.blog-header::after{content:'';position:absolute;bottom:-2px;left:0;right:0;height:28px;background:var(--bg);border-radius:28px 28px 0 0}
+
+/* Blog tabs */
+.blog-tabs{display:flex;gap:8px;padding:16px 16px 0;overflow-x:auto;scrollbar-width:none}
+.blog-tabs::-webkit-scrollbar{display:none}
+.blog-tab{flex:0 0 auto;padding:10px 20px;border-radius:50px;border:none;font-family:var(--font-body);font-size:14px;font-weight:800;cursor:pointer;background:white;color:#636e72;box-shadow:0 3px 10px rgba(0,0,0,.07);transition:all .2s;white-space:nowrap}
+.blog-tab.active{background:#00B894;color:white}
+.blog-tab:hover{transform:translateY(-2px)}
+
+/* Blog posts grid */
+.blog-grid{padding:16px;display:flex;flex-direction:column;gap:20px}
+.blog-post{background:white;border-radius:var(--rl);box-shadow:var(--shadow);overflow:hidden;cursor:pointer;transition:all .22s}
+.blog-post:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg)}
+.bp-banner{height:110px;display:flex;align-items:center;justify-content:center;font-size:56px;position:relative}
+.bp-tag{position:absolute;top:10px;left:12px;border-radius:50px;padding:4px 12px;font-size:11px;font-weight:900;color:white;text-transform:uppercase;letter-spacing:.4px}
+.bp-body{padding:18px}
+.bp-title{font-family:var(--font-head);font-size:18px;font-weight:800;color:#2d3436;line-height:1.3;margin-bottom:8px}
+.bp-excerpt{font-size:14px;color:#636e72;font-weight:600;line-height:1.55}
+.bp-meta{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12px;font-weight:700;color:#b2bec3}
+.bp-read-btn{margin-top:14px;padding:10px 20px;border:none;border-radius:50px;font-family:var(--font-body);font-size:13px;font-weight:800;cursor:pointer;color:white;display:inline-flex;align-items:center;gap:6px;transition:all .2s}
+.bp-read-btn:hover{transform:translateY(-2px)}
+
+/* Article view */
+.article-view{display:none;padding:0 16px 40px}
+.article-view.show{display:block}
+.blog-list-view{display:block}
+.blog-list-view.hide{display:none}
+.article-back{display:flex;align-items:center;gap:8px;padding:16px 0 12px;font-weight:800;font-size:14px;color:#00B894;cursor:pointer;background:none;border:none;font-family:var(--font-body)}
+.article-back:hover{text-decoration:underline}
+.article-hero{border-radius:var(--rl);padding:28px 20px;margin-bottom:20px;text-align:center;font-size:64px}
+.article-tag{display:inline-block;border-radius:50px;padding:5px 14px;font-size:12px;font-weight:900;color:white;margin-bottom:10px;text-transform:uppercase}
+.article-title{font-family:var(--font-head);font-size:clamp(22px,5vw,32px);font-weight:900;color:#2d3436;line-height:1.25;margin-bottom:8px}
+.article-meta{font-size:13px;color:#b2bec3;font-weight:700;margin-bottom:20px}
+.article-body{font-size:16px;color:#2d3436;line-height:1.75;font-weight:500}
+.article-body h2{font-family:var(--font-head);font-size:20px;font-weight:800;margin:24px 0 10px;color:#2d3436}
+.article-body h3{font-family:var(--font-head);font-size:17px;font-weight:700;margin:18px 0 8px;color:#555}
+.article-body p{margin-bottom:14px}
+.article-body ul{padding-left:22px;margin-bottom:14px}
+.article-body li{margin-bottom:8px}
+.article-body .tip-box{border-radius:16px;padding:16px 18px;margin:16px 0;font-weight:700}
+.article-body .tip-box strong{display:block;margin-bottom:6px;font-size:15px}
+.article-body .step-box{display:flex;gap:14px;align-items:flex-start;background:#F8F9FF;border-radius:16px;padding:14px 16px;margin:12px 0}
+.article-body .step-num{background:#6C5CE7;color:white;border-radius:50%;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;flex-shrink:0}
+.article-body .step-content{flex:1}
+.article-body .step-content strong{display:block;font-size:15px;margin-bottom:3px;color:#2d3436}
+
+/* ═══════════════════════════════ REWARD POPUP ═════════════════════════ */
+.reward-bg{position:fixed;inset:0;background:rgba(0,0,0,.52);display:none;align-items:center;justify-content:center;z-index:2000;padding:20px}
+.reward-bg.show{display:flex}
+.reward-box{background:white;border-radius:var(--rxl);padding:36px 28px;max-width:340px;width:100%;text-align:center;animation:popIn .45s var(--anim)}
+.reward-stars-big{font-size:56px;display:block;margin-bottom:8px;animation:starsBounce .5s var(--anim) infinite alternate}
+@keyframes starsBounce{from{transform:scale(1)}to{transform:scale(1.15) rotate(4deg)}}
+.reward-title{font-family:var(--font-head);font-size:30px;font-weight:900;color:#2d3436;margin-bottom:6px}
+.reward-sub{font-size:15px;color:#636e72;font-weight:600;line-height:1.45;margin-bottom:22px}
+.reward-ok{width:100%;padding:16px;border:none;border-radius:18px;font-family:var(--font-body);font-size:17px;font-weight:800;color:white;cursor:pointer;background:linear-gradient(135deg,#FF6B9D,#FF9A56);box-shadow:0 4px 16px rgba(255,107,157,.3);transition:all .2s}
+.reward-ok:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(255,107,157,.4)}
+/* confetti */
+.confetti-wrap{position:fixed;inset:0;pointer-events:none;z-index:1999}
+.cf{position:absolute;border-radius:2px;animation:cfFall linear forwards}
+@keyframes cfFall{from{transform:translateY(-20px) rotate(0deg);opacity:1}to{transform:translateY(105vh) rotate(720deg);opacity:0}}
+
+/* ═══════════════════════════════ TOAST ═══════════════════════════════ */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(90px);background:#2d3436;color:white;padding:13px 24px;border-radius:50px;font-weight:800;font-size:14px;z-index:9998;box-shadow:0 4px 20px rgba(0,0,0,.25);transition:transform .32s var(--anim);white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+.toast.show{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loadScreen">
+  <span class="ls-emoji">🌱</span>
+  <div class="ls-title">Memrise!</div>
+  <div class="ls-sub">Getting your words ready…</div>
+  <div class="ls-dots"><div class="ls-dot"></div><div class="ls-dot"></div><div class="ls-dot"></div></div>
+</div>
+
+<!-- ═══ NAV ═══ -->
+<nav class="navbar">
+  <div class="nav-inner">
+    <button class="nav-btn active" data-page="home" onclick="goPage('home',this)">
+      <span class="nav-ico">🏠</span>Home
+    </button>
+    <button class="nav-btn" data-page="learn" onclick="goPage('learn',this)">
+      <span class="nav-ico">📚</span>Learn
+    </button>
+    <button class="nav-btn" data-page="progress" onclick="goPage('progress',this)">
+      <span class="nav-ico">🌟</span>Progress
+    </button>
+    <button class="nav-btn" data-page="blog" onclick="goPage('blog',this)">
+      <span class="nav-ico">📝</span>Blog
+    </button>
+  </div>
+</nav>
+
+<!-- ════════════════════ HOME PAGE ════════════════════ -->
+<div id="page-home" class="page show">
+  <div class="home-hero">
+    <span class="hero-emoji">🌱</span>
+    <div class="hero-title">Memrise</div>
+    <div class="hero-sub">Tap a picture · Hear the word · Learn it!</div>
+    <div class="home-stars" onclick="goPage('progress',null)">
+      <span class="hs-emoji">⭐</span>
+      <span class="hs-num" id="homeStarNum">0</span>
+      <span class="hs-label">Stars Earned</span>
+    </div>
+  </div>
+
+  <!-- Voice -->
+  <div class="home-voice-row" style="margin-top:20px">
+    <button class="voice-big-btn" id="voiceBtn" onclick="toggleVoice()">
+      <span class="vb-ico">🎤</span>
+      <span id="voiceBtnTxt">Tap to use your voice!</span>
+    </button>
+  </div>
+  <div class="voice-status-bar" id="voiceBar">
+    <div class="vsb-dot"></div>
+    <span id="voiceBarTxt">Listening… say a topic like "animals" or any word!</span>
+  </div>
+
+  <div class="section-title">Choose a Topic 👇</div>
+  <div class="domain-grid" id="homeDomainGrid"></div>
+</div>
+
+<!-- ════════════════════ LEARN PAGE ════════════════════ -->
+<div id="page-learn" class="page">
+  <!-- Domain selector -->
+  <div class="domain-selector">
+    <div class="ds-row" id="domainSelectorRow"></div>
+  </div>
+
+  <!-- Subcat buttons -->
+  <div class="subcat-row" id="subcatRow"></div>
+
+  <!-- Search -->
+  <div class="search-wrap">
+    <div class="search-box">
+      <span style="font-size:18px">🔍</span>
+      <input type="text" id="searchInput" placeholder="Search any word…" oninput="onSearch(this.value)">
+      <span class="search-clear" id="searchClear" onclick="clearSearch()">✕</span>
+    </div>
+  </div>
+
+  <!-- Word grid -->
+  <div class="word-section">
+    <div class="word-grid" id="wordGrid"></div>
+  </div>
+</div>
+
+<!-- ════════════════════ PROGRESS PAGE ════════════════════ -->
+<div id="page-progress" class="page">
+  <div class="prog-hero">
+    <div class="ph-big-num" id="ph-total-learned">0</div>
+    <div class="ph-big-label">Words Learned</div>
+    <div class="ph-stars">⭐ <span id="ph-stars">0</span> Stars Earned</div>
+  </div>
+
+  <!-- Ring + total -->
+  <div class="ring-section">
+    <div class="ring-wrap">
+      <svg class="ring-svg" width="180" height="180" viewBox="0 0 180 180">
+        <circle class="ring-track" cx="90" cy="90" r="76"/>
+        <circle class="ring-fill" id="ringFill" cx="90" cy="90" r="76" stroke="#6C5CE7"
+          stroke-dasharray="477.5" stroke-dashoffset="477.5"/>
+      </svg>
+      <div class="ring-center">
+        <div class="rc-pct" id="ringPct">0%</div>
+        <div class="rc-label">Complete</div>
+      </div>
+    </div>
+    <div style="margin-top:12px;font-size:14px;font-weight:700;color:#b2bec3;text-align:center" id="ringSubLabel">Keep going — you can do it! 🚀</div>
+  </div>
+
+  <!-- Domain progress cards -->
+  <div class="section-title" style="padding-top:4px">Progress by Topic</div>
+  <div class="dp-grid" id="dpGrid"></div>
+
+  <!-- Recent learned -->
+  <div class="section-title">Recently Learned ⭐</div>
+  <div class="recent-section">
+    <div class="recent-list" id="recentList">
+      <div style="text-align:center;padding:24px;color:#b2bec3;font-weight:700;font-size:14px">
+        Learn your first word to see it here! 🌟
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════ BLOG PAGE ════════════════════ -->
+<div id="page-blog" class="page">
+  <div class="blog-header">
+    <div class="ph-inner">
+      <div class="ph-title">📝 Memrise Help Hub</div>
+      <div class="ph-sub">Guides for students, teachers & parents</div>
+    </div>
+  </div>
+
+  <div class="blog-tabs" id="blogTabs">
+    <button class="blog-tab active" onclick="filterBlog('All',this)">📚 All</button>
+    <button class="blog-tab" onclick="filterBlog('Student',this)">👧 Students</button>
+    <button class="blog-tab" onclick="filterBlog('Teacher',this)">👩‍🏫 Teachers</button>
+    <button class="blog-tab" onclick="filterBlog('Parent',this)">👨‍👩‍👧 Parents</button>
+    <button class="blog-tab" onclick="filterBlog('Guide',this)">🗺️ How-To</button>
+  </div>
+
+  <div id="blogListView" class="blog-list-view">
+    <div class="blog-grid" id="blogGrid"></div>
+  </div>
+  <div id="articleView" class="article-view">
+    <button class="article-back" onclick="closeBlogArticle()">← Back to Blog</button>
+    <div id="articleContent"></div>
+  </div>
+</div>
+
+<!-- ════════ WORD POPUP ════════ -->
+<div class="popup-bg" id="wordPopup" onclick="closePopupBg(event)">
+  <div class="popup-sheet" id="popupSheet">
+    <div class="popup-handle"></div>
+    <div style="text-align:center">
+      <span class="popup-badge" id="popBadge">Category</span>
+    </div>
+    <span class="popup-emoji-wrap" id="popEmoji">🌟</span>
+    <div class="popup-word" id="popWord">Word</div>
+    <div class="popup-type" id="popType">noun</div>
+    <div class="popup-def-box" id="popDefBox">
+      <div class="popup-def-label">📖 What it means</div>
+      <div class="popup-def-text" id="popDef">Definition here</div>
+    </div>
+    <div class="popup-ex-box">
+      <div class="popup-ex-label">💬 Example sentence</div>
+      <div class="popup-ex-text" id="popEx">Example here</div>
+    </div>
+    <div class="popup-say-row">
+      <button class="popup-say" id="popSayBtn" onclick="sayCurrentWord()">
+        🔊 Hear word
+      </button>
+      <button class="popup-say say-sentence" id="popSaySentenceBtn" onclick="sayCurrentSentence()">
+        💬 Hear sentence
+      </button>
+    </div>
+    <!-- ACCESSIBLE WIDGETS -->
+    <div class="popup-actions">
+      <button class="action-widget aw-close" onclick="closePopup()" aria-label="Close this word">
+        <div class="aw-icon-wrap">✕</div>
+        <span class="aw-label">Close</span>
+      </button>
+      <button class="action-widget aw-know" id="knowWidget" onclick="markLearned()" aria-label="I know this word">
+        <div class="aw-icon-wrap" id="knowIconWrap">⭐</div>
+        <span class="aw-label" id="knowLabel">I Know It!</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ REWARD POPUP ════════ -->
+<div class="reward-bg" id="rewardBg">
+  <div class="reward-box">
+    <span class="reward-stars-big" id="rewardStars">⭐</span>
+    <div class="reward-title" id="rewardTitle">Amazing!</div>
+    <div class="reward-sub" id="rewardSub">You learned a new word!</div>
+    <button class="reward-ok" onclick="closeReward()">Keep Learning! 🚀</button>
+  </div>
+</div>
+<div class="confetti-wrap" id="confettiWrap"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════
+   DATA — 560 words across 12 domains
+═══════════════════════════════════════════════════════ */
+const DOMAINS=[
+{id:'body',label:'My Body',icon:'🧍',color:'#FF6B9D',light:'#FFF0F6',subcats:['Body Parts','Feelings','Health','Actions'],words:[{e:'👁️',w:'Eye',t:'noun',cat:'Body Parts',d:'The part of your face you use to see.',ex:'I can see with my <b>eye</b>.'},{e:'👂',w:'Ear',t:'noun',cat:'Body Parts',d:'The part of your head you use to hear sounds.',ex:'I hear with my <b>ear</b>.'},{e:'👃',w:'Nose',t:'noun',cat:'Body Parts',d:'The part on your face for smelling and breathing.',ex:'I smell flowers with my <b>nose</b>.'},{e:'👄',w:'Mouth',t:'noun',cat:'Body Parts',d:'The part of your face used to eat and talk.',ex:'I eat with my <b>mouth</b>.'},{e:'🦷',w:'Tooth',t:'noun',cat:'Body Parts',d:'The hard white part inside your mouth for biting.',ex:'I brush my <b>tooth</b>.'},{e:'🖐',w:'Hand',t:'noun',cat:'Body Parts',d:'The part at the end of your arm with five fingers.',ex:'I clap my <b>hand</b>.'},{e:'🦶',w:'Foot',t:'noun',cat:'Body Parts',d:'The part at the bottom of your leg for walking.',ex:'I hop on one <b>foot</b>.'},{e:'💪',w:'Arm',t:'noun',cat:'Body Parts',d:'The long part of your body from shoulder to hand.',ex:'I wave my <b>arm</b>.'},{e:'🦵',w:'Leg',t:'noun',cat:'Body Parts',d:'The long part of your body you use to walk.',ex:'I kick with my <b>leg</b>.'},{e:'💆',w:'Head',t:'noun',cat:'Body Parts',d:'The round part at the top of your body.',ex:'I put a hat on my <b>head</b>.'},{e:'🧑',w:'Face',t:'noun',cat:'Body Parts',d:'The front of your head with eyes, nose and mouth.',ex:'I wash my <b>face</b>.'},{e:'🤲',w:'Fingers',t:'noun',cat:'Body Parts',d:'The five long parts on each hand.',ex:'I count with my <b>fingers</b>.'},{e:'🦶',w:'Toes',t:'noun',cat:'Body Parts',d:'The five small parts at the end of each foot.',ex:'Sand tickles my <b>toes</b>.'},{e:'🧣',w:'Neck',t:'noun',cat:'Body Parts',d:'The part connecting your head to your body.',ex:'I wear a scarf on my <b>neck</b>.'},{e:'🧠',w:'Brain',t:'noun',cat:'Body Parts',d:'The organ in your head used for thinking.',ex:'I think with my <b>brain</b>.'},{e:'😊',w:'Happy',t:'feeling',cat:'Feelings',d:'Feeling very good and joyful inside.',ex:'I feel <b>happy</b> today!'},{e:'😢',w:'Sad',t:'feeling',cat:'Feelings',d:'Feeling unhappy or like you want to cry.',ex:'I feel <b>sad</b> when I fall.'},{e:'😡',w:'Angry',t:'feeling',cat:'Feelings',d:'Feeling very upset or mad about something.',ex:'I feel <b>angry</b> when I lose.'},{e:'😨',w:'Scared',t:'feeling',cat:'Feelings',d:'Feeling afraid of something.',ex:'I feel <b>scared</b> of the dark.'},{e:'😴',w:'Tired',t:'feeling',cat:'Feelings',d:'Feeling like you need to rest or sleep.',ex:'I am <b>tired</b> after PE.'},{e:'🤩',w:'Excited',t:'feeling',cat:'Feelings',d:'Feeling very happy and full of energy about something.',ex:'I am <b>excited</b> for my birthday!'},{e:'😌',w:'Calm',t:'feeling',cat:'Feelings',d:'Feeling peaceful and relaxed inside.',ex:'I feel <b>calm</b> and happy.'},{e:'😻',w:'Proud',t:'feeling',cat:'Feelings',d:'Feeling pleased because you did something well.',ex:'I am <b>proud</b> of my work.'},{e:'🥰',w:'Loved',t:'feeling',cat:'Feelings',d:'Feeling warmth and care from people around you.',ex:'I feel <b>loved</b> when Mum hugs me.'},{e:'😎',w:'Confident',t:'feeling',cat:'Feelings',d:'Feeling sure about yourself and your abilities.',ex:'I feel <b>confident</b> today.'},{e:'🤒',w:'Sick',t:'adjective',cat:'Health',d:'Feeling unwell, often with a sore body or fever.',ex:'I feel <b>sick</b> and need rest.'},{e:'💊',w:'Medicine',t:'noun',cat:'Health',d:'Something you take to help your body get better.',ex:'The doctor gives me <b>medicine</b>.'},{e:'🩺',w:'Doctor',t:'noun',cat:'Health',d:'A person trained to help people who are sick.',ex:'The <b>doctor</b> helps me get well.'},{e:'🩹',w:'Plaster',t:'noun',cat:'Health',d:'A small sticky bandage for a cut.',ex:'I put a <b>plaster</b> on my cut.'},{e:'🧼',w:'Soap',t:'noun',cat:'Health',d:'Used with water to wash and clean yourself.',ex:'I wash with <b>soap</b> and water.'},{e:'🏃',w:'Run',t:'verb',cat:'Actions',d:'To move very quickly on your legs.',ex:'I <b>run</b> fast!'},{e:'🚶',w:'Walk',t:'verb',cat:'Actions',d:'To move forward on your feet steadily.',ex:'I <b>walk</b> to school.'},{e:'🤸',w:'Jump',t:'verb',cat:'Actions',d:'To push off the ground and fly up into the air.',ex:'I <b>jump</b> up high.'},{e:'😴',w:'Sleep',t:'verb',cat:'Actions',d:'To rest with your eyes closed at night.',ex:'I <b>sleep</b> at night.'},{e:'😋',w:'Eat',t:'verb',cat:'Actions',d:'To put food in your mouth and swallow it.',ex:'I <b>eat</b> my lunch.'},{e:'🥤',w:'Drink',t:'verb',cat:'Actions',d:'To swallow a liquid into your mouth.',ex:'I <b>drink</b> water.'},{e:'👁️',w:'Look',t:'verb',cat:'Actions',d:'To turn your eyes toward something to see it.',ex:'I <b>look</b> at the book.'},{e:'👂',w:'Listen',t:'verb',cat:'Actions',d:'To pay attention with your ears.',ex:'I <b>listen</b> to the teacher.'},{e:'😁',w:'Smile',t:'verb',cat:'Actions',d:'To turn the corners of your mouth up happily.',ex:'I <b>smile</b> at my friend.'},{e:'💨',w:'Breathe',t:'verb',cat:'Actions',d:'To take air into your lungs and let it out.',ex:'I <b>breathe</b> in and out.'},]},{id:'animals',label:'Animals',icon:'🐾',color:'#FF8C42',light:'#FFF3EA',subcats:['Farm','Wild','Ocean','Insects','Pets'],words:[{e:'🐄',w:'Cow',t:'noun',cat:'Farm',d:'A large farm animal that gives us milk.',ex:'The <b>cow</b> says moo.'},{e:'🐔',w:'Chicken',t:'noun',cat:'Farm',d:'A farm bird that lays eggs.',ex:'The <b>chicken</b> lays an egg.'},{e:'🐑',w:'Sheep',t:'noun',cat:'Farm',d:'A fluffy farm animal whose wool makes clothes.',ex:'The <b>sheep</b> has soft wool.'},{e:'🐷',w:'Pig',t:'noun',cat:'Farm',d:'A pink farm animal that lives in a pen.',ex:'The <b>pig</b> plays in the mud.'},{e:'🐴',w:'Horse',t:'noun',cat:'Farm',d:'A large strong animal used for riding.',ex:'The <b>horse</b> runs fast.'},{e:'🐐',w:'Goat',t:'noun',cat:'Farm',d:'A farm animal with horns that eats grass.',ex:'The <b>goat</b> eats grass.'},{e:'🐇',w:'Rabbit',t:'noun',cat:'Farm',d:'A soft fluffy animal with long ears.',ex:'The <b>rabbit</b> hops and hops.'},{e:'🦆',w:'Duck',t:'noun',cat:'Farm',d:'A bird that swims on water and quacks.',ex:'The <b>duck</b> says quack.'},{e:'🦁',w:'Lion',t:'noun',cat:'Wild',d:'A large wild cat with a big mane.',ex:'The <b>lion</b> is very big.'},{e:'🐘',w:'Elephant',t:'noun',cat:'Wild',d:'The biggest land animal with a long trunk.',ex:'The <b>elephant</b> has a long trunk.'},{e:'🦒',w:'Giraffe',t:'noun',cat:'Wild',d:'A tall animal with a very long neck.',ex:'The <b>giraffe</b> has a long neck.'},{e:'🦓',w:'Zebra',t:'noun',cat:'Wild',d:'A black and white striped animal.',ex:'The <b>zebra</b> has black stripes.'},{e:'🐒',w:'Monkey',t:'noun',cat:'Wild',d:'A clever animal that swings in trees.',ex:'The <b>monkey</b> eats a banana.'},{e:'🐻',w:'Bear',t:'noun',cat:'Wild',d:'A large furry animal that loves honey.',ex:'The <b>bear</b> is big and brown.'},{e:'🐯',w:'Tiger',t:'noun',cat:'Wild',d:'A big striped wild cat.',ex:'The <b>tiger</b> has stripes.'},{e:'🦊',w:'Fox',t:'noun',cat:'Wild',d:'A clever animal with orange fur and a bushy tail.',ex:'The <b>fox</b> is orange.'},{e:'🦌',w:'Deer',t:'noun',cat:'Wild',d:'A graceful animal with antlers on its head.',ex:'The <b>deer</b> runs in the forest.'},{e:'🦘',w:'Kangaroo',t:'noun',cat:'Wild',d:'An animal that hops and carries its baby in a pouch.',ex:'The <b>kangaroo</b> hops and jumps.'},{e:'🐬',w:'Dolphin',t:'noun',cat:'Ocean',d:'A smart sea animal that loves to jump.',ex:'The <b>dolphin</b> jumps out of the sea.'},{e:'🦈',w:'Shark',t:'noun',cat:'Ocean',d:'A large ocean fish with sharp teeth.',ex:'The <b>shark</b> swims in the sea.'},{e:'🐙',w:'Octopus',t:'noun',cat:'Ocean',d:'A sea creature with eight arms.',ex:'The <b>octopus</b> has eight arms.'},{e:'🐟',w:'Fish',t:'noun',cat:'Ocean',d:'An animal that lives in water and breathes through gills.',ex:'The <b>fish</b> swims in the water.'},{e:'🦀',w:'Crab',t:'noun',cat:'Ocean',d:'A sea animal with claws that walks sideways.',ex:'The <b>crab</b> walks on the sand.'},{e:'🐳',w:'Whale',t:'noun',cat:'Ocean',d:'The largest animal in the ocean.',ex:'The <b>whale</b> is very big.'},{e:'🦭',w:'Seal',t:'noun',cat:'Ocean',d:'A sea animal that barks and can balance a ball.',ex:'The <b>seal</b> claps its fins.'},{e:'🦋',w:'Butterfly',t:'noun',cat:'Insects',d:'A beautiful insect with colourful wings.',ex:'The <b>butterfly</b> has big wings.'},{e:'🐝',w:'Bee',t:'noun',cat:'Insects',d:'A striped insect that makes honey.',ex:'The <b>bee</b> makes honey.'},{e:'🐛',w:'Caterpillar',t:'noun',cat:'Insects',d:'A worm-like insect that becomes a butterfly.',ex:'The <b>caterpillar</b> is on a leaf.'},{e:'🐞',w:'Ladybug',t:'noun',cat:'Insects',d:'A small red bug with black spots.',ex:'The <b>ladybug</b> is red and black.'},{e:'🐜',w:'Ant',t:'noun',cat:'Insects',d:'A tiny insect that lives in a large group.',ex:'The <b>ant</b> is very small.'},{e:'🕷️',w:'Spider',t:'noun',cat:'Insects',d:'A creature with eight legs that spins a web.',ex:'The <b>spider</b> makes a web.'},{e:'🐕',w:'Dog',t:'noun',cat:'Pets',d:'A friendly pet that barks and wags its tail.',ex:'My <b>dog</b> wags its tail.'},{e:'🐈',w:'Cat',t:'noun',cat:'Pets',d:'A soft pet that purrs and meows.',ex:'My <b>cat</b> says meow.'},{e:'🐹',w:'Hamster',t:'noun',cat:'Pets',d:'A small furry pet that runs on a wheel.',ex:'My <b>hamster</b> runs on a wheel.'},{e:'🐦',w:'Parrot',t:'noun',cat:'Pets',d:'A colourful bird that can copy what you say.',ex:'My <b>parrot</b> can talk.'},{e:'🐢',w:'Turtle',t:'noun',cat:'Pets',d:'A slow pet with a hard shell on its back.',ex:'My <b>turtle</b> is slow.'},]},{id:'food',label:'Food',icon:'🍎',color:'#F9CA24',light:'#FFFAEB',subcats:['Fruits','Vegetables','Meals','Drinks','Snacks'],words:[{e:'🍎',w:'Apple',t:'noun',cat:'Fruits',d:'A round red or green fruit that is crunchy and sweet.',ex:'I eat a red <b>apple</b>.'},{e:'🍌',w:'Banana',t:'noun',cat:'Fruits',d:'A long yellow fruit that monkeys love.',ex:'I peel a <b>banana</b>.'},{e:'🍊',w:'Orange',t:'noun',cat:'Fruits',d:'A round juicy fruit with a tough skin.',ex:'The orange is <b>orange</b>.'},{e:'🍇',w:'Grapes',t:'noun',cat:'Fruits',d:'Small sweet fruits that grow in clusters.',ex:'I eat sweet <b>grapes</b>.'},{e:'🍓',w:'Strawberry',t:'noun',cat:'Fruits',d:'A small red sweet berry with tiny seeds.',ex:'The <b>strawberry</b> is red and sweet.'},{e:'🍍',w:'Pineapple',t:'noun',cat:'Fruits',d:'A spiky tropical fruit with sweet yellow inside.',ex:'The <b>pineapple</b> is spiky.'},{e:'🥭',w:'Mango',t:'noun',cat:'Fruits',d:'A sweet orange tropical fruit.',ex:'I love a juicy <b>mango</b>.'},{e:'🍉',w:'Watermelon',t:'noun',cat:'Fruits',d:'A large fruit with green skin and pink inside.',ex:'I eat cold <b>watermelon</b>.'},{e:'🍋',w:'Lemon',t:'noun',cat:'Fruits',d:'A small sour yellow citrus fruit.',ex:'The <b>lemon</b> is very sour.'},{e:'🍒',w:'Cherry',t:'noun',cat:'Fruits',d:'A small round red fruit on a stalk.',ex:'I eat a sweet <b>cherry</b>.'},{e:'🫐',w:'Blueberry',t:'noun',cat:'Fruits',d:'A tiny round dark blue sweet berry.',ex:'I eat small <b>blueberry</b>.'},{e:'🥝',w:'Kiwi',t:'noun',cat:'Fruits',d:'A small fruit with brown skin and green inside.',ex:'The <b>kiwi</b> is green inside.'},{e:'🥕',w:'Carrot',t:'noun',cat:'Vegetables',d:'An orange vegetable that grows underground.',ex:'I eat an orange <b>carrot</b>.'},{e:'🥦',w:'Broccoli',t:'noun',cat:'Vegetables',d:'A green vegetable that looks like a little tree.',ex:'I eat my <b>broccoli</b>.'},{e:'🌽',w:'Corn',t:'noun',cat:'Vegetables',d:'A yellow vegetable with many kernels on a cob.',ex:'I eat <b>corn</b> on the cob.'},{e:'🥔',w:'Potato',t:'noun',cat:'Vegetables',d:'A vegetable that grows underground with brown skin.',ex:'I love mashed <b>potato</b>.'},{e:'🍅',w:'Tomato',t:'noun',cat:'Vegetables',d:'A red round fruit often used as a vegetable.',ex:'The <b>tomato</b> is red.'},{e:'🥬',w:'Lettuce',t:'noun',cat:'Vegetables',d:'A leafy green vegetable used in salads.',ex:'I put <b>lettuce</b> in my sandwich.'},{e:'🫑',w:'Pepper',t:'noun',cat:'Vegetables',d:'A crunchy vegetable that can be red, green or yellow.',ex:'The <b>pepper</b> is crunchy.'},{e:'🫛',w:'Peas',t:'noun',cat:'Vegetables',d:'Small round green vegetables in a pod.',ex:'I eat green <b>peas</b>.'},{e:'🥒',w:'Cucumber',t:'noun',cat:'Vegetables',d:'A long green watery vegetable.',ex:'The <b>cucumber</b> is green.'},{e:'🍳',w:'Eggs',t:'noun',cat:'Meals',d:'An oval food from a chicken, great for breakfast.',ex:'I eat <b>eggs</b> for breakfast.'},{e:'🍞',w:'Bread',t:'noun',cat:'Meals',d:'A baked food made from flour used for sandwiches.',ex:'I eat <b>bread</b> with butter.'},{e:'🍚',w:'Rice',t:'noun',cat:'Meals',d:'Small white grains cooked by boiling in water.',ex:'I eat <b>rice</b> with my dinner.'},{e:'🍝',w:'Pasta',t:'noun',cat:'Meals',d:'Cooked noodles or shapes made from wheat flour.',ex:'I love <b>pasta</b> and sauce.'},{e:'🍕',w:'Pizza',t:'noun',cat:'Meals',d:'A flat dough with cheese and toppings baked in an oven.',ex:'My favourite is cheese <b>pizza</b>.'},{e:'🍔',w:'Burger',t:'noun',cat:'Meals',d:'A meat patty in a round bun with salad.',ex:'I eat a big <b>burger</b>.'},{e:'🍲',w:'Soup',t:'noun',cat:'Meals',d:'A warm liquid meal with vegetables or meat.',ex:'The <b>soup</b> is hot and nice.'},{e:'🥗',w:'Salad',t:'noun',cat:'Meals',d:'A cold dish made of fresh vegetables.',ex:'I eat a green <b>salad</b>.'},{e:'💧',w:'Water',t:'noun',cat:'Drinks',d:'A clear liquid we drink to stay hydrated.',ex:'I drink <b>water</b> every day.'},{e:'🥛',w:'Milk',t:'noun',cat:'Drinks',d:'A white drink from cows, good for your bones.',ex:'I drink cold <b>milk</b>.'},{e:'🧃',w:'Juice',t:'noun',cat:'Drinks',d:'A sweet drink made from squeezed fruit.',ex:'I drink orange <b>juice</b>.'},{e:'☕',w:'Tea',t:'noun',cat:'Drinks',d:'A warm drink made from tea leaves.',ex:'Grandma drinks hot <b>tea</b>.'},{e:'🥤',w:'Smoothie',t:'noun',cat:'Drinks',d:'A thick drink blended from fruits.',ex:'I drink a fruit <b>smoothie</b>.'},{e:'🍪',w:'Biscuit',t:'noun',cat:'Snacks',d:'A small flat baked sweet treat.',ex:'I dip a <b>biscuit</b> in milk.'},{e:'🎂',w:'Cake',t:'noun',cat:'Snacks',d:'A sweet baked dessert, often with icing on top.',ex:'I eat <b>cake</b> on my birthday.'},{e:'🍫',w:'Chocolate',t:'noun',cat:'Snacks',d:'A sweet brown treat made from cocoa beans.',ex:'I love sweet <b>chocolate</b>.'},{e:'🍿',w:'Popcorn',t:'noun',cat:'Snacks',d:'Puffed corn kernels eaten as a snack.',ex:'I eat <b>popcorn</b> at the cinema.'},{e:'🧁',w:'Cupcake',t:'noun',cat:'Snacks',d:'A small cake with icing on top.',ex:'I eat a pink <b>cupcake</b>.'},{e:'🍦',w:'Ice cream',t:'noun',cat:'Snacks',d:'A cold sweet frozen dessert.',ex:'I eat cold <b>ice cream</b>.'},]},{id:'school',label:'School',icon:'📚',color:'#6C5CE7',light:'#EDE8F8',subcats:['Classroom','People','Subjects','Stationery','Numbers'],words:[{e:'🏫',w:'School',t:'noun',cat:'Classroom',d:'A building where children go to learn.',ex:'I go to <b>school</b> every day.'},{e:'🪑',w:'Chair',t:'noun',cat:'Classroom',d:'A piece of furniture you sit on.',ex:'I sit on my <b>chair</b>.'},{e:'📋',w:'Board',t:'noun',cat:'Classroom',d:'A flat surface on the wall for writing.',ex:'The teacher writes on the <b>board</b>.'},{e:'📚',w:'Book',t:'noun',cat:'Classroom',d:'Printed pages with words and pictures.',ex:'I read my <b>book</b>.'},{e:'🎒',w:'Bag',t:'noun',cat:'Classroom',d:'A bag you carry school supplies in.',ex:'I carry my <b>bag</b> to school.'},{e:'🕐',w:'Clock',t:'noun',cat:'Classroom',d:'A device on the wall that shows the time.',ex:'I look at the <b>clock</b>.'},{e:'🍱',w:'Lunchbox',t:'noun',cat:'Classroom',d:'A container that holds your lunch.',ex:'I open my <b>lunchbox</b> at lunch.'},{e:'👩‍🏫',w:'Teacher',t:'noun',cat:'People',d:'A person who helps children learn at school.',ex:'My <b>teacher</b> is very kind.'},{e:'🧑‍🎓',w:'Student',t:'noun',cat:'People',d:'A person who goes to school to learn.',ex:'I am a <b>student</b>.'},{e:'👫',w:'Friend',t:'noun',cat:'People',d:'Someone you like to spend time with.',ex:'My <b>friend</b> and I play together.'},{e:'🧑‍💼',w:'Principal',t:'noun',cat:'People',d:'The leader of a school.',ex:'The <b>principal</b> leads our school.'},{e:'🧑‍⚕️',w:'School nurse',t:'noun',cat:'People',d:'A nurse at school who helps sick children.',ex:'The <b>school nurse</b> helps me.'},{e:'➕',w:'Maths',t:'noun',cat:'Subjects',d:'The subject where you learn numbers, adding and shapes.',ex:'I love <b>Maths</b> class.'},{e:'📖',w:'Reading',t:'noun',cat:'Subjects',d:'Learning to understand written words.',ex:'I enjoy <b>Reading</b> time.'},{e:'✏️',w:'Writing',t:'noun',cat:'Subjects',d:'Forming letters and words on paper.',ex:'I practise my <b>Writing</b>.'},{e:'🎨',w:'Art',t:'noun',cat:'Subjects',d:'Creating pictures, paintings and models.',ex:'I paint in <b>Art</b> class.'},{e:'🔬',w:'Science',t:'noun',cat:'Subjects',d:'Learning about the natural world with experiments.',ex:'We do fun <b>Science</b> experiments.'},{e:'🎵',w:'Music',t:'noun',cat:'Subjects',d:'Learning to play instruments or sing.',ex:'I love singing in <b>Music</b>.'},{e:'⚽',w:'PE',t:'noun',cat:'Subjects',d:'Physical Education — exercise and sports at school.',ex:'I run and jump in <b>PE</b>.'},{e:'✏️',w:'Pencil',t:'noun',cat:'Stationery',d:'A thin stick used for writing and drawing.',ex:'I write with a <b>pencil</b>.'},{e:'🖊️',w:'Pen',t:'noun',cat:'Stationery',d:'A writing tool filled with ink.',ex:'I use a blue <b>pen</b>.'},{e:'📏',w:'Ruler',t:'noun',cat:'Stationery',d:'A flat stick used to draw straight lines.',ex:'I use a <b>ruler</b> to draw a line.'},{e:'📓',w:'Notebook',t:'noun',cat:'Stationery',d:'A book with blank pages for writing.',ex:'I write in my <b>notebook</b>.'},{e:'🖍️',w:'Crayon',t:'noun',cat:'Stationery',d:'A coloured wax stick used for drawing.',ex:'I colour with a red <b>crayon</b>.'},{e:'✂️',w:'Scissors',t:'noun',cat:'Stationery',d:'A tool with two sharp blades for cutting.',ex:'I cut paper with <b>scissors</b>.'},{e:'🗃️',w:'Rubber',t:'noun',cat:'Stationery',d:'A small block used to erase pencil marks.',ex:'I rub out my mistake with a <b>rubber</b>.'},{e:'1️⃣',w:'One',t:'number',cat:'Numbers',d:'The first number. You have one nose.',ex:'I have <b>one</b> nose.'},{e:'2️⃣',w:'Two',t:'number',cat:'Numbers',d:'The number after one. You have two eyes.',ex:'I have <b>two</b> eyes.'},{e:'3️⃣',w:'Three',t:'number',cat:'Numbers',d:'The number after two. A triangle has three sides.',ex:'A triangle has <b>three</b> sides.'},{e:'4️⃣',w:'Four',t:'number',cat:'Numbers',d:'The number after three. A car has four wheels.',ex:'A car has <b>four</b> wheels.'},{e:'5️⃣',w:'Five',t:'number',cat:'Numbers',d:'Your hand has five fingers.',ex:'I have <b>five</b> fingers.'},{e:'6️⃣',w:'Six',t:'number',cat:'Numbers',d:'An insect has six legs.',ex:'A bug has <b>six</b> legs.'},{e:'7️⃣',w:'Seven',t:'number',cat:'Numbers',d:'There are seven days in a week.',ex:'There are <b>seven</b> days in a week.'},{e:'8️⃣',w:'Eight',t:'number',cat:'Numbers',d:'A spider has eight legs.',ex:'A spider has <b>eight</b> legs.'},{e:'9️⃣',w:'Nine',t:'number',cat:'Numbers',d:'Nine plus one equals ten.',ex:'<b>Nine</b> plus one is ten.'},{e:'🔟',w:'Ten',t:'number',cat:'Numbers',d:'You have ten fingers in all.',ex:'I have <b>ten</b> fingers.'},]},{id:'home',label:'Home',icon:'🏠',color:'#1DB88A',light:'#E6FAF5',subcats:['Family','Rooms','Furniture','Clothes','Daily Life'],words:[{e:'👩',w:'Mum',t:'noun',cat:'Family',d:'Your female parent who looks after you.',ex:'My <b>Mum</b> loves me.'},{e:'👨',w:'Dad',t:'noun',cat:'Family',d:'Your male parent who looks after you.',ex:'My <b>Dad</b> plays with me.'},{e:'👧',w:'Sister',t:'noun',cat:'Family',d:'A girl who shares the same parents as you.',ex:'My <b>sister</b> and I play.'},{e:'👦',w:'Brother',t:'noun',cat:'Family',d:'A boy who shares the same parents as you.',ex:'My <b>brother</b> is funny.'},{e:'👵',w:'Grandma',t:'noun',cat:'Family',d:'Your parent\'s mother who loves to spoil you.',ex:'<b>Grandma</b> gives me a hug.'},{e:'👴',w:'Grandad',t:'noun',cat:'Family',d:'Your parent\'s father who tells great stories.',ex:'<b>Grandad</b> tells me stories.'},{e:'👶',w:'Baby',t:'noun',cat:'Family',d:'A very young child who cannot yet walk or talk.',ex:'The <b>baby</b> is so cute.'},{e:'👫',w:'Cousin',t:'noun',cat:'Family',d:'The child of your aunt or uncle.',ex:'My <b>cousin</b> came to play.'},{e:'🛏️',w:'Bedroom',t:'noun',cat:'Rooms',d:'The room in a house where you sleep.',ex:'I sleep in my <b>bedroom</b>.'},{e:'🛁',w:'Bathroom',t:'noun',cat:'Rooms',d:'The room where you wash and bathe.',ex:'I wash in the <b>bathroom</b>.'},{e:'🍽️',w:'Kitchen',t:'noun',cat:'Rooms',d:'The room where food is cooked.',ex:'Mum cooks in the <b>kitchen</b>.'},{e:'📺',w:'Living room',t:'noun',cat:'Rooms',d:'The main room in a house for relaxing.',ex:'We sit in the <b>living room</b>.'},{e:'🏡',w:'Garden',t:'noun',cat:'Rooms',d:'The outdoor space at your home with grass and plants.',ex:'I play in the <b>garden</b>.'},{e:'🛋️',w:'Sofa',t:'noun',cat:'Furniture',d:'A long soft seat for sitting with cushions.',ex:'I sit on the <b>sofa</b>.'},{e:'🛏️',w:'Bed',t:'noun',cat:'Furniture',d:'A piece of furniture you sleep on at night.',ex:'I sleep in my <b>bed</b>.'},{e:'📺',w:'Television',t:'noun',cat:'Furniture',d:'A screen that shows programmes and films.',ex:'I watch the <b>television</b>.'},{e:'💡',w:'Lamp',t:'noun',cat:'Furniture',d:'A light used on a table or floor.',ex:'The <b>lamp</b> gives us light.'},{e:'🪞',w:'Mirror',t:'noun',cat:'Furniture',d:'A glass surface that reflects your image.',ex:'I look in the <b>mirror</b>.'},{e:'👕',w:'Shirt',t:'noun',cat:'Clothes',d:'A piece of clothing worn on the top half of your body.',ex:'I put on a clean <b>shirt</b>.'},{e:'👖',w:'Trousers',t:'noun',cat:'Clothes',d:'Clothing that covers both legs.',ex:'I wear warm <b>trousers</b>.'},{e:'👗',w:'Dress',t:'noun',cat:'Clothes',d:'A one-piece garment worn by girls.',ex:'She wears a pretty <b>dress</b>.'},{e:'🧤',w:'Gloves',t:'noun',cat:'Clothes',d:'Coverings for your hands that keep them warm.',ex:'I wear <b>gloves</b> in the cold.'},{e:'🧣',w:'Scarf',t:'noun',cat:'Clothes',d:'A long piece of fabric worn around the neck.',ex:'I wear a <b>scarf</b> outside.'},{e:'👟',w:'Shoes',t:'noun',cat:'Clothes',d:'Foot coverings worn outside.',ex:'I tie my <b>shoes</b>.'},{e:'🧢',w:'Hat',t:'noun',cat:'Clothes',d:'A covering worn on your head.',ex:'I wear a <b>hat</b> in the sun.'},{e:'🧥',w:'Coat',t:'noun',cat:'Clothes',d:'A thick outer garment worn in cold weather.',ex:'I zip my <b>coat</b> up.'},{e:'🧦',w:'Socks',t:'noun',cat:'Clothes',d:'Soft coverings worn on your feet inside shoes.',ex:'I put my <b>socks</b> on.'},{e:'🪥',w:'Toothbrush',t:'noun',cat:'Daily Life',d:'A brush used to clean your teeth.',ex:'I use my <b>toothbrush</b> each day.'},{e:'🛀',w:'Bath',t:'noun',cat:'Daily Life',d:'Washing your whole body in a tub of warm water.',ex:'I have a warm <b>bath</b>.'},{e:'📱',w:'Phone',t:'noun',cat:'Daily Life',d:'A small device used to call and message people.',ex:'I call Grandma on the <b>phone</b>.'},{e:'🔑',w:'Key',t:'noun',cat:'Daily Life',d:'A small metal object used to lock and unlock doors.',ex:'I use a <b>key</b> to open the door.'},{e:'🧻',w:'Towel',t:'noun',cat:'Daily Life',d:'A soft cloth used for drying yourself.',ex:'I dry my hands with a <b>towel</b>.'},]},{id:'nature',label:'Nature',icon:'🌍',color:'#00B894',light:'#E4FAF5',subcats:['Weather','Plants','Places','Space','Seasons'],words:[{e:'☀️',w:'Sun',t:'noun',cat:'Weather',d:'The bright star that gives us light and warmth.',ex:'The <b>sun</b> is big and bright.'},{e:'🌧️',w:'Rain',t:'noun',cat:'Weather',d:'Water drops that fall from clouds.',ex:'The <b>rain</b> falls from the sky.'},{e:'❄️',w:'Snow',t:'noun',cat:'Weather',d:'White frozen flakes that fall in winter.',ex:'I play in the <b>snow</b>.'},{e:'🌈',w:'Rainbow',t:'noun',cat:'Weather',d:'An arc of colours in the sky after rain.',ex:'I see a pretty <b>rainbow</b>.'},{e:'💨',w:'Wind',t:'noun',cat:'Weather',d:'Moving air that can be a gentle breeze or strong gust.',ex:'The <b>wind</b> blows the leaves.'},{e:'⚡',w:'Lightning',t:'noun',cat:'Weather',d:'A flash of electricity in the sky during a storm.',ex:'I see <b>lightning</b> in the sky.'},{e:'☁️',w:'Cloud',t:'noun',cat:'Weather',d:'A fluffy white or grey mass in the sky.',ex:'I see a fluffy <b>cloud</b>.'},{e:'🌸',w:'Flower',t:'noun',cat:'Plants',d:'The colourful part of a plant that blooms.',ex:'I smell a pretty <b>flower</b>.'},{e:'🌳',w:'Tree',t:'noun',cat:'Plants',d:'A tall plant with a trunk and branches.',ex:'The big <b>tree</b> gives us shade.'},{e:'🌿',w:'Leaf',t:'noun',cat:'Plants',d:'A flat green part of a plant.',ex:'A green <b>leaf</b> fell down.'},{e:'🌱',w:'Seed',t:'noun',cat:'Plants',d:'A small grain from which a new plant grows.',ex:'I plant a small <b>seed</b>.'},{e:'🌾',w:'Grass',t:'noun',cat:'Plants',d:'The green shoots that cover lawns and fields.',ex:'I walk on the green <b>grass</b>.'},{e:'🌵',w:'Cactus',t:'noun',cat:'Plants',d:'A plant with spines that stores water and lives in deserts.',ex:'The <b>cactus</b> has sharp spines.'},{e:'🌻',w:'Sunflower',t:'noun',cat:'Plants',d:'A tall yellow flower that turns to face the sun.',ex:'The big <b>sunflower</b> is yellow.'},{e:'🌺',w:'Rose',t:'noun',cat:'Plants',d:'A popular flower with petals and thorns.',ex:'I smell the red <b>rose</b>.'},{e:'🏖️',w:'Beach',t:'noun',cat:'Places',d:'A sandy area next to the sea.',ex:'I play at the <b>beach</b>.'},{e:'⛰️',w:'Mountain',t:'noun',cat:'Places',d:'A very high area of land with steep sides.',ex:'The <b>mountain</b> is very tall.'},{e:'🌲',w:'Forest',t:'noun',cat:'Places',d:'A large area of land covered with trees.',ex:'Animals live in the <b>forest</b>.'},{e:'🌊',w:'Ocean',t:'noun',cat:'Places',d:'A vast body of salt water covering most of the Earth.',ex:'The <b>ocean</b> is big and blue.'},{e:'🏜️',w:'Desert',t:'noun',cat:'Places',d:'A very dry area with lots of sand or rock.',ex:'The <b>desert</b> is hot and dry.'},{e:'🌙',w:'Moon',t:'noun',cat:'Space',d:'Earth\'s natural satellite that glows at night.',ex:'The <b>moon</b> shines at night.'},{e:'⭐',w:'Star',t:'noun',cat:'Space',d:'A giant ball of burning gas far away in space.',ex:'I see a bright <b>star</b>.'},{e:'🪐',w:'Planet',t:'noun',cat:'Space',d:'A large round object that orbits a star.',ex:'Earth is a <b>planet</b>.'},{e:'🚀',w:'Rocket',t:'noun',cat:'Space',d:'A vehicle that travels into space.',ex:'The <b>rocket</b> goes to space.'},{e:'🌸',w:'Spring',t:'noun',cat:'Seasons',d:'The season after winter when flowers bloom.',ex:'Flowers grow in <b>Spring</b>.'},{e:'☀️',w:'Summer',t:'noun',cat:'Seasons',d:'The hot season with long sunny days.',ex:'It is hot in <b>Summer</b>.'},{e:'🍂',w:'Autumn',t:'noun',cat:'Seasons',d:'The season when leaves change colour and fall.',ex:'Leaves fall in <b>Autumn</b>.'},{e:'❄️',w:'Winter',t:'noun',cat:'Seasons',d:'The cold season when it may snow.',ex:'It snows in <b>Winter</b>.'},]},{id:'colours',label:'Colours',icon:'🎨',color:'#A29BFE',light:'#F0EEFF',subcats:['Colours','Shapes','Sizes','Opposites'],words:[{e:'🔴',w:'Red',t:'colour',cat:'Colours',d:'The colour of fire engines and ripe strawberries.',ex:'The apple is <b>red</b>.'},{e:'🔵',w:'Blue',t:'colour',cat:'Colours',d:'The colour of the sky and the sea.',ex:'The sky is <b>blue</b>.'},{e:'🟡',w:'Yellow',t:'colour',cat:'Colours',d:'The colour of the sun and bananas.',ex:'The sun is <b>yellow</b>.'},{e:'🟢',w:'Green',t:'colour',cat:'Colours',d:'The colour of leaves and grass.',ex:'The leaf is <b>green</b>.'},{e:'🟠',w:'Orange',t:'colour',cat:'Colours',d:'The warm colour between red and yellow.',ex:'The orange is <b>orange</b>.'},{e:'🟣',w:'Purple',t:'colour',cat:'Colours',d:'The colour made by mixing red and blue.',ex:'The grapes are <b>purple</b>.'},{e:'🩷',w:'Pink',t:'colour',cat:'Colours',d:'A light, soft shade of red.',ex:'The pig is <b>pink</b>.'},{e:'🟤',w:'Brown',t:'colour',cat:'Colours',d:'The colour of chocolate and tree trunks.',ex:'The chocolate is <b>brown</b>.'},{e:'⚫',w:'Black',t:'colour',cat:'Colours',d:'The darkest colour, like the night sky.',ex:'The night is <b>black</b>.'},{e:'⚪',w:'White',t:'colour',cat:'Colours',d:'The lightest colour, like fresh snow.',ex:'The snow is <b>white</b>.'},{e:'🩶',w:'Grey',t:'colour',cat:'Colours',d:'A colour between black and white.',ex:'The elephant is <b>grey</b>.'},{e:'🌊',w:'Turquoise',t:'colour',cat:'Colours',d:'A bright blue-green colour like tropical water.',ex:'The pool is <b>turquoise</b>.'},{e:'⭕',w:'Circle',t:'shape',cat:'Shapes',d:'A perfectly round flat shape with no corners.',ex:'A ball is like a <b>circle</b>.'},{e:'🟥',w:'Square',t:'shape',cat:'Shapes',d:'A shape with four equal sides and four corners.',ex:'A box is like a <b>square</b>.'},{e:'🔺',w:'Triangle',t:'shape',cat:'Shapes',d:'A shape with three sides and three corners.',ex:'A pizza slice is a <b>triangle</b>.'},{e:'🟦',w:'Rectangle',t:'shape',cat:'Shapes',d:'A shape with two long sides and two short sides.',ex:'A door is a <b>rectangle</b>.'},{e:'⭐',w:'Star shape',t:'shape',cat:'Shapes',d:'A shape with five pointed tips.',ex:'I draw a <b>star shape</b>.'},{e:'🫀',w:'Heart shape',t:'shape',cat:'Shapes',d:'A rounded shape with a dip at the top.',ex:'I draw a red <b>heart shape</b>.'},{e:'🐘',w:'Big',t:'adjective',cat:'Sizes',d:'Large in size, taking up a lot of space.',ex:'The elephant is very <b>big</b>.'},{e:'🐭',w:'Small',t:'adjective',cat:'Sizes',d:'Little in size, not taking up much space.',ex:'The mouse is very <b>small</b>.'},{e:'📏',w:'Long',t:'adjective',cat:'Sizes',d:'Measuring a great distance from end to end.',ex:'The snake is very <b>long</b>.'},{e:'🏔️',w:'Tall',t:'adjective',cat:'Sizes',d:'Of great height, reaching up high.',ex:'The tree is very <b>tall</b>.'},{e:'🪨',w:'Heavy',t:'adjective',cat:'Sizes',d:'Weighing a lot.',ex:'The rock is very <b>heavy</b>.'},{e:'🪶',w:'Light',t:'adjective',cat:'Sizes',d:'Not weighing much, easy to lift.',ex:'The feather is very <b>light</b>.'},{e:'🔥',w:'Hot',t:'adjective',cat:'Opposites',d:'Having a high temperature.',ex:'The sun is very <b>hot</b>.'},{e:'🧊',w:'Cold',t:'adjective',cat:'Opposites',d:'Having a low temperature.',ex:'Ice is very <b>cold</b>.'},{e:'⚡',w:'Fast',t:'adjective',cat:'Opposites',d:'Moving at great speed.',ex:'The car goes very <b>fast</b>.'},{e:'🐢',w:'Slow',t:'adjective',cat:'Opposites',d:'Moving at little speed, taking a long time.',ex:'The snail is very <b>slow</b>.'},{e:'⬆️',w:'Up',t:'direction',cat:'Opposites',d:'In a higher position or direction.',ex:'The bird flies <b>up</b>.'},{e:'⬇️',w:'Down',t:'direction',cat:'Opposites',d:'In a lower position or direction.',ex:'The ball rolls <b>down</b>.'},{e:'🔊',w:'Loud',t:'adjective',cat:'Opposites',d:'Making a great amount of noise.',ex:'The drum is very <b>loud</b>.'},{e:'🤫',w:'Quiet',t:'adjective',cat:'Opposites',d:'Making little or no noise.',ex:'The mouse is very <b>quiet</b>.'},]},{id:'verbs',label:'Action Words',icon:'⚡',color:'#FD79A8',light:'#FFF0F5',subcats:['Movement','Creating','Helping','Speaking'],words:[{e:'🏃',w:'Run',t:'verb',cat:'Movement',d:'To move very quickly on your legs.',ex:'I <b>run</b> fast!'},{e:'💃',w:'Dance',t:'verb',cat:'Movement',d:'To move your body in time with music.',ex:'I love to <b>dance</b>!'},{e:'🏊',w:'Swim',t:'verb',cat:'Movement',d:'To move through water using your arms and legs.',ex:'I can <b>swim</b> in the pool.'},{e:'🚴',w:'Cycle',t:'verb',cat:'Movement',d:'To ride a bicycle.',ex:'I <b>cycle</b> my red bike.'},{e:'🤸',w:'Jump',t:'verb',cat:'Movement',d:'To push up from the ground into the air.',ex:'I <b>jump</b> up high.'},{e:'🧗',w:'Climb',t:'verb',cat:'Movement',d:'To go up something using hands and feet.',ex:'I <b>climb</b> up the tree.'},{e:'🤲',w:'Reach',t:'verb',cat:'Movement',d:'To stretch out your arm to grab something.',ex:'I <b>reach</b> up for the ball.'},{e:'🏋️',w:'Lift',t:'verb',cat:'Movement',d:'To pick something up from the ground.',ex:'I <b>lift</b> the heavy bag.'},{e:'🤾',w:'Throw',t:'verb',cat:'Movement',d:'To send something through the air with your arm.',ex:'I <b>throw</b> the ball.'},{e:'🫳',w:'Catch',t:'verb',cat:'Movement',d:'To grab something flying through the air.',ex:'I <b>catch</b> the ball.'},{e:'🎨',w:'Draw',t:'verb',cat:'Creating',d:'To make a picture using a pencil or crayon.',ex:'I <b>draw</b> a big house.'},{e:'🖌️',w:'Paint',t:'verb',cat:'Creating',d:'To apply colour using a brush.',ex:'I <b>paint</b> a rainbow.'},{e:'✂️',w:'Cut',t:'verb',cat:'Creating',d:'To divide something using scissors.',ex:'I <b>cut</b> the paper.'},{e:'📐',w:'Build',t:'verb',cat:'Creating',d:'To make something by putting pieces together.',ex:'I <b>build</b> a tower.'},{e:'🖊️',w:'Write',t:'verb',cat:'Creating',d:'To form letters or words on paper.',ex:'I <b>write</b> my name.'},{e:'🍪',w:'Bake',t:'verb',cat:'Creating',d:'To cook food in an oven.',ex:'I <b>bake</b> cookies with Mum.'},{e:'🤝',w:'Share',t:'verb',cat:'Helping',d:'To give some of what you have to others.',ex:'I <b>share</b> my crayons.'},{e:'🧹',w:'Clean',t:'verb',cat:'Helping',d:'To remove dirt and make something tidy.',ex:'I <b>clean</b> my room.'},{e:'🤗',w:'Help',t:'verb',cat:'Helping',d:'To do something useful for someone.',ex:'I <b>help</b> Mum cook.'},{e:'🫂',w:'Hug',t:'verb',cat:'Helping',d:'To hold someone close with your arms.',ex:'I <b>hug</b> my teddy bear.'},{e:'🛏️',w:'Tidy',t:'verb',cat:'Helping',d:'To put things away neatly in their place.',ex:'I <b>tidy</b> my toys away.'},{e:'🙋',w:'Ask',t:'verb',cat:'Helping',d:'To say something as a question.',ex:'I <b>ask</b> the teacher for help.'},{e:'🗣️',w:'Say',t:'verb',cat:'Speaking',d:'To speak words aloud.',ex:'I <b>say</b> hello to my friend.'},{e:'🙌',w:'Sing',t:'verb',cat:'Speaking',d:'To make musical sounds with your voice.',ex:'I love to <b>sing</b> songs.'},{e:'😂',w:'Laugh',t:'verb',cat:'Speaking',d:'To make sounds when you find something funny.',ex:'I <b>laugh</b> at funny things.'},{e:'💬',w:'Tell',t:'verb',cat:'Speaking',d:'To give information to someone.',ex:'I <b>tell</b> Mum about my day.'},{e:'🤝',w:'Greet',t:'verb',cat:'Speaking',d:'To say hello or welcome someone.',ex:'I <b>greet</b> my teacher.'},{e:'📢',w:'Shout',t:'verb',cat:'Speaking',d:'To speak very loudly.',ex:'I <b>shout</b> to my friend.'},]},{id:'transport',label:'Transport',icon:'🚗',color:'#0984E3',light:'#E5F3FF',subcats:['Road','Air','Water'],words:[{e:'🚗',w:'Car',t:'noun',cat:'Road',d:'A vehicle with four wheels that runs on roads.',ex:'Dad drives the <b>car</b>.'},{e:'🚌',w:'Bus',t:'noun',cat:'Road',d:'A large vehicle that carries many passengers.',ex:'I go on the school <b>bus</b>.'},{e:'🚲',w:'Bicycle',t:'noun',cat:'Road',d:'A vehicle with two wheels that you pedal.',ex:'I ride my <b>bicycle</b>.'},{e:'🚑',w:'Ambulance',t:'noun',cat:'Road',d:'A vehicle that takes sick people to hospital.',ex:'The <b>ambulance</b> goes fast.'},{e:'🚒',w:'Fire engine',t:'noun',cat:'Road',d:'A large red vehicle used by firefighters.',ex:'The red <b>fire engine</b> is big.'},{e:'🚓',w:'Police car',t:'noun',cat:'Road',d:'A car used by the police.',ex:'The <b>police car</b> has lights.'},{e:'🚛',w:'Lorry',t:'noun',cat:'Road',d:'A large vehicle used to carry heavy goods.',ex:'The big <b>lorry</b> carries things.'},{e:'🚕',w:'Taxi',t:'noun',cat:'Road',d:'A car that takes people where they want to go.',ex:'We ride in a <b>taxi</b>.'},{e:'🏍️',w:'Motorbike',t:'noun',cat:'Road',d:'A two-wheeled vehicle with an engine.',ex:'The <b>motorbike</b> is fast.'},{e:'🚜',w:'Tractor',t:'noun',cat:'Road',d:'A large farm vehicle used for pulling equipment.',ex:'The <b>tractor</b> is on the farm.'},{e:'✈️',w:'Aeroplane',t:'noun',cat:'Air',d:'A flying vehicle with wings and jet engines.',ex:'We fly in an <b>aeroplane</b>.'},{e:'🚁',w:'Helicopter',t:'noun',cat:'Air',d:'An aircraft with spinning blades on top.',ex:'The <b>helicopter</b> goes up.'},{e:'🎈',w:'Hot air balloon',t:'noun',cat:'Air',d:'A large balloon that carries a basket of passengers.',ex:'The <b>hot air balloon</b> floats.'},{e:'🚀',w:'Rocket',t:'noun',cat:'Air',d:'A vehicle that can travel into space.',ex:'The <b>rocket</b> goes to space.'},{e:'⛵',w:'Boat',t:'noun',cat:'Water',d:'A small vessel that travels on water.',ex:'We sail in a little <b>boat</b>.'},{e:'🚢',w:'Ship',t:'noun',cat:'Water',d:'A very large vessel that crosses oceans.',ex:'The big <b>ship</b> is on the sea.'},{e:'🚤',w:'Speedboat',t:'noun',cat:'Water',d:'A fast small motorboat.',ex:'The <b>speedboat</b> goes very fast.'},{e:'🛶',w:'Canoe',t:'noun',cat:'Water',d:'A narrow boat that you paddle.',ex:'I paddle the <b>canoe</b>.'},{e:'⛴️',w:'Ferry',t:'noun',cat:'Water',d:'A boat that carries people and cars across water.',ex:'We ride on the <b>ferry</b>.'},]},{id:'community',label:'Community',icon:'🏘️',color:'#00CEC9',light:'#E0FAFA',subcats:['Jobs','Places','Safety'],words:[{e:'👨‍🍳',w:'Chef',t:'noun',cat:'Jobs',d:'A person who cooks food in a restaurant.',ex:'The <b>chef</b> cooks yummy food.'},{e:'👩‍⚕️',w:'Nurse',t:'noun',cat:'Jobs',d:'A person who cares for sick people.',ex:'The kind <b>nurse</b> helps me.'},{e:'👮',w:'Police officer',t:'noun',cat:'Jobs',d:'A person who keeps people safe.',ex:'The <b>police officer</b> keeps us safe.'},{e:'👨‍🚒',w:'Firefighter',t:'noun',cat:'Jobs',d:'A person who puts out fires and rescues people.',ex:'The brave <b>firefighter</b> helps people.'},{e:'🧑‍🔬',w:'Scientist',t:'noun',cat:'Jobs',d:'A person who studies and experiments to discover facts.',ex:'The <b>scientist</b> does experiments.'},{e:'👩‍🌾',w:'Farmer',t:'noun',cat:'Jobs',d:'A person who grows crops and raises animals.',ex:'The <b>farmer</b> grows food.'},{e:'🎨',w:'Artist',t:'noun',cat:'Jobs',d:'A person who creates paintings or drawings.',ex:'The <b>artist</b> paints pictures.'},{e:'🎵',w:'Musician',t:'noun',cat:'Jobs',d:'A person who plays an instrument or sings.',ex:'The <b>musician</b> plays music.'},{e:'✈️',w:'Pilot',t:'noun',cat:'Jobs',d:'A person who flies an aeroplane.',ex:'The <b>pilot</b> flies the plane.'},{e:'🚀',w:'Astronaut',t:'noun',cat:'Jobs',d:'A person trained to travel into space.',ex:'The <b>astronaut</b> goes to space.'},{e:'📚',w:'Librarian',t:'noun',cat:'Jobs',d:'A person who looks after books in a library.',ex:'The <b>librarian</b> helps me find books.'},{e:'🏗️',w:'Builder',t:'noun',cat:'Jobs',d:'A person who constructs buildings.',ex:'The <b>builder</b> builds houses.'},{e:'🏥',w:'Hospital',t:'noun',cat:'Places',d:'A building where sick or injured people are treated.',ex:'The doctor works at the <b>hospital</b>.'},{e:'🏪',w:'Shop',t:'noun',cat:'Places',d:'A building where things are sold.',ex:'I buy things at the <b>shop</b>.'},{e:'📚',w:'Library',t:'noun',cat:'Places',d:'A place where books can be borrowed.',ex:'I borrow books from the <b>library</b>.'},{e:'🌳',w:'Park',t:'noun',cat:'Places',d:'A public outdoor area with grass and trees.',ex:'I play in the <b>park</b>.'},{e:'🛒',w:'Supermarket',t:'noun',cat:'Places',d:'A large shop selling food and other goods.',ex:'We buy food at the <b>supermarket</b>.'},{e:'🏛️',w:'Museum',t:'noun',cat:'Places',d:'A building where important objects are displayed.',ex:'I see cool things at the <b>museum</b>.'},{e:'🚦',w:'Traffic light',t:'noun',cat:'Safety',d:'Lights that tell drivers and walkers when to stop or go.',ex:'I stop at the red <b>traffic light</b>.'},{e:'🦺',w:'Helmet',t:'noun',cat:'Safety',d:'A hard hat worn to protect your head.',ex:'I wear a <b>helmet</b> on my bike.'},{e:'🚸',w:'Zebra crossing',t:'noun',cat:'Safety',d:'Black and white stripes on the road for crossing.',ex:'I cross at the <b>zebra crossing</b>.'},{e:'🔒',w:'Lock',t:'noun',cat:'Safety',d:'A device that keeps a door or gate shut.',ex:'The door has a <b>lock</b>.'},{e:'🛡️',w:'Safe',t:'adjective',cat:'Safety',d:'Free from harm or danger.',ex:'I feel <b>safe</b> at home.'},]},{id:'time',label:'Time',icon:'⏰',color:'#FDCB6E',light:'#FFFAEB',subcats:['Days','Months','Time Words'],words:[{e:'1️⃣',w:'Monday',t:'noun',cat:'Days',d:'The first day of the working week.',ex:'School is on <b>Monday</b>.'},{e:'2️⃣',w:'Tuesday',t:'noun',cat:'Days',d:'The second day of the week.',ex:'We have PE on <b>Tuesday</b>.'},{e:'3️⃣',w:'Wednesday',t:'noun',cat:'Days',d:'The middle day of the working week.',ex:'We do art on <b>Wednesday</b>.'},{e:'4️⃣',w:'Thursday',t:'noun',cat:'Days',d:'The fourth day of the working week.',ex:'I read on <b>Thursday</b>.'},{e:'5️⃣',w:'Friday',t:'noun',cat:'Days',d:'The last day of the working week.',ex:'I love <b>Friday</b>!'},{e:'6️⃣',w:'Saturday',t:'noun',cat:'Days',d:'The first day of the weekend.',ex:'I play on <b>Saturday</b>.'},{e:'7️⃣',w:'Sunday',t:'noun',cat:'Days',d:'The last day of the week.',ex:'I rest on <b>Sunday</b>.'},{e:'❄️',w:'January',t:'noun',cat:'Months',d:'The first month of the year.',ex:'<b>January</b> is the first month.'},{e:'❤️',w:'February',t:'noun',cat:'Months',d:'The second and shortest month of the year.',ex:'<b>February</b> is a short month.'},{e:'🌸',w:'March',t:'noun',cat:'Months',d:'The third month, when spring begins.',ex:'Spring starts in <b>March</b>.'},{e:'🌧️',w:'April',t:'noun',cat:'Months',d:'The fourth month of the year.',ex:'It rains in <b>April</b>.'},{e:'🌻',w:'May',t:'noun',cat:'Months',d:'The fifth month, when it gets warmer.',ex:'Flowers bloom in <b>May</b>.'},{e:'☀️',w:'June',t:'noun',cat:'Months',d:'The sixth month, the start of summer.',ex:'School ends in <b>June</b>.'},{e:'🏖️',w:'July',t:'noun',cat:'Months',d:'The seventh month, often the hottest.',ex:'We go on holiday in <b>July</b>.'},{e:'🌊',w:'August',t:'noun',cat:'Months',d:'The eighth month of the year.',ex:'The beach is fun in <b>August</b>.'},{e:'🍂',w:'September',t:'noun',cat:'Months',d:'The ninth month, when school starts again.',ex:'School starts in <b>September</b>.'},{e:'🎃',w:'October',t:'noun',cat:'Months',d:'The tenth month, with Halloween at the end.',ex:'Leaves fall in <b>October</b>.'},{e:'🍁',w:'November',t:'noun',cat:'Months',d:'The eleventh month, when it gets cold.',ex:'It is cold in <b>November</b>.'},{e:'🎄',w:'December',t:'noun',cat:'Months',d:'The twelfth month, when Christmas comes.',ex:'Christmas is in <b>December</b>!'},{e:'🌅',w:'Morning',t:'noun',cat:'Time Words',d:'The early part of the day, from sunrise to midday.',ex:'I eat breakfast in the <b>morning</b>.'},{e:'🌞',w:'Afternoon',t:'noun',cat:'Time Words',d:'The middle part of the day, after noon.',ex:'I play in the <b>afternoon</b>.'},{e:'🌇',w:'Evening',t:'noun',cat:'Time Words',d:'The late part of the day, before night.',ex:'We eat dinner in the <b>evening</b>.'},{e:'🌙',w:'Night',t:'noun',cat:'Time Words',d:'The dark part of the day when most people sleep.',ex:'I sleep at <b>night</b>.'},{e:'📅',w:'Today',t:'adverb',cat:'Time Words',d:'On this present day.',ex:'It is sunny <b>today</b>!'},{e:'⏮️',w:'Yesterday',t:'adverb',cat:'Time Words',d:'On the day before today.',ex:'It rained <b>yesterday</b>.'},{e:'⏭️',w:'Tomorrow',t:'adverb',cat:'Time Words',d:'On the day after today.',ex:'I will play <b>tomorrow</b>.'},]},
+];
+
+/* ═════════════════════ BLOG DATA ═════════════════════ */
+const BLOG_POSTS=[
+ {
+  id:1, tag:'Guide', audience:'Teacher',
+  banner:'📱', bannerBg:'linear-gradient(135deg,#6C5CE7,#A29BFE)',
+  title:'How to Use Memrise — Complete Guide for Teachers',
+  excerpt:'A step-by-step walkthrough of every feature in Memrise, with tips on integrating it into your classroom routine.',
+  author:'Memrise Team', date:'For All Educators',
+  tagColor:'#6C5CE7',
+  content:`
+<div class="article-hero" style="background:linear-gradient(135deg,#6C5CE7,#A29BFE)">📱</div>
+<span class="article-tag" style="background:#6C5CE7">Teacher Guide</span>
+<h1 class="article-title">How to Use Memrise — Complete Guide for Teachers</h1>
+<div class="article-meta">👩‍🏫 For Teachers · 5 min read</div>
+<div class="article-body">
+<p>Memrise is a vocabulary learning app designed for students with Intellectual Disabilities (ID) aged 6–8. This guide walks you through every feature and how to use it effectively in your classroom.</p>
+<h2>🏠 The Home Screen</h2>
+<p>The Home screen is the first thing students see. It shows a large friendly star and the topic grid below. Each topic (called a domain) has a big colourful card with an emoji and name. Students simply tap the card for the topic they want to explore.</p>
+<div class="tip-box" style="background:#EDE8F8;border-left:4px solid #6C5CE7"><strong>💡 Teacher Tip</strong>Let students choose their own topic — giving them control increases engagement and motivation.</div>
+<h2>📚 The Learn Screen</h2>
+<p>The Learn screen shows vocabulary words as large colourful picture cards. Each card shows a big emoji, the word in bold white text, and its category. Learned words turn green so students can track what they already know.</p>
+<div class="step-box"><div class="step-num">1</div><div class="step-content"><strong>Choose a topic</strong>Tap one of the large tiles at the top of the Learn screen to pick a topic domain.</div></div>
+<div class="step-box"><div class="step-num">2</div><div class="step-content"><strong>Filter by category</strong>Use the coloured buttons (e.g. "Farm", "Wild", "Ocean") to narrow down to a smaller set of words. Great for focused lessons.</div></div>
+<div class="step-box"><div class="step-num">3</div><div class="step-content"><strong>Tap a word card</strong>Tapping any word opens the word popup with a big emoji, definition, example sentence, and the word read aloud automatically.</div></div>
+<div class="step-box"><div class="step-num">4</div><div class="step-content"><strong>Use the action widgets</strong>Two large accessible buttons appear — a blue Close button and a colourful "I Know It!" button. These are big, clear, and easy for students with motor difficulties.</div></div>
+<h2>🔊 Text-to-Speech</h2>
+<p>Every word is spoken aloud automatically when a student opens it. There is also a large "Hear it again!" button. The voice is set to a slow, clear pace. You can use this to model pronunciation or have students repeat after the app.</p>
+<h2>🎤 Voice Commands</h2>
+<p>Students or teachers can activate voice commands by tapping the microphone button. Then say any of the following:</p>
+<ul>
+<li><strong>"Animals"</strong> — goes to the Animals topic</li>
+<li><strong>"Food"</strong> — goes to the Food topic</li>
+<li><strong>"Colours"</strong> — goes to the Colours topic</li>
+<li><strong>"Home"</strong> — goes to the Home and Family topic</li>
+<li>Say any word (e.g. "elephant") — opens that word's card directly</li>
+<li><strong>"Stars"</strong> — shows the student's progress and rewards</li>
+</ul>
+<div class="tip-box" style="background:#E5F3FF;border-left:4px solid #0984E3"><strong>💡 Voice Tip</strong>Voice commands work best in a quiet environment. Demonstrate to students first before asking them to try independently.</div>
+<h2>🌟 The Progress Screen</h2>
+<p>Tap the ⭐ Progress button in the navigation bar. Students see a large coloured ring showing what percentage of all words they have learned. Below that, each topic has its own progress bar. Recent words learned are listed at the bottom.</p>
+<div class="tip-box" style="background:#E6FAF5;border-left:4px solid #1DB88A"><strong>💡 Motivation Tip</strong>Start each session by looking at the progress screen together. Celebrate how many words have turned green since last time!</div>
+</div>
+`
+ },
+ {
+  id:2, tag:'Student', audience:'Student',
+  banner:'🌟', bannerBg:'linear-gradient(135deg,#FF6B9D,#FF9A56)',
+  title:'How to Use Memrise — A Guide for Students',
+  excerpt:'Hello! This guide helps you learn how to use Memrise to find new words, hear them, and earn stars!',
+  author:'Memrise Team', date:'For Young Learners',
+  tagColor:'#FF6B9D',
+  content:`
+<div class="article-hero" style="background:linear-gradient(135deg,#FF6B9D,#FF9A56)">🌟</div>
+<span class="article-tag" style="background:#FF6B9D">For Students</span>
+<h1 class="article-title">Hello! How to Use Memrise 👋</h1>
+<div class="article-meta">👧 For Students · Easy to read</div>
+<div class="article-body">
+<p>Hello! Memrise helps you learn new words. It is easy and fun! Here is how you use it.</p>
+<h2>Step 1 — Pick a Topic 🎯</h2>
+<p>On the Home screen, you will see big colourful cards. Each card has a picture and a name. Tap the card you want to learn about!</p>
+<ul>
+<li>🐾 Tap <strong>Animals</strong> to learn about lions, dogs and fish</li>
+<li>🍎 Tap <strong>Food</strong> to learn about apples, pizza and milk</li>
+<li>🧍 Tap <strong>My Body</strong> to learn about eyes, hands and feelings</li>
+</ul>
+<h2>Step 2 — Tap a Word Card 👆</h2>
+<p>On the Learn screen, you will see lots of colourful word cards. Each card has a big picture and a word. Tap any card you like!</p>
+<h2>Step 3 — Listen and Learn 👂</h2>
+<p>When you tap a card, you will see:</p>
+<ul>
+<li>A <strong>big picture</strong> of the word</li>
+<li>The <strong>word in big letters</strong></li>
+<li>What the word <strong>means</strong></li>
+<li>A sentence using the word</li>
+</ul>
+<p>The app will <strong>say the word out loud</strong> for you! You can tap the <strong>🔊 Hear it again!</strong> button to hear it as many times as you want.</p>
+<h2>Step 4 — Press "I Know It!" ⭐</h2>
+<p>When you know a word, press the big <strong>⭐ I Know It!</strong> button. You will earn a <strong>star</strong>! The word will turn <strong>green</strong> so you know you already learned it.</p>
+<div class="tip-box" style="background:#FFF0F6;border-left:4px solid #FF6B9D"><strong>⭐ Tip!</strong>Every time you earn stars, something special happens! Keep learning to find out!</div>
+<h2>Step 5 — See Your Progress 🌟</h2>
+<p>Tap the <strong>⭐ Progress</strong> button at the top. You can see how many words you have learned and how many stars you have. The big circle gets fuller as you learn more!</p>
+<h2>Step 6 — Use Your Voice! 🎤</h2>
+<p>Tap the <strong>microphone button</strong> and say the name of a topic or a word. The app will find it for you! Try saying "animals" or "elephant".</p>
+</div>
+`
+ },
+ {
+  id:3, tag:'Parent', audience:'Parent',
+  banner:'👨‍👩‍👧', bannerBg:'linear-gradient(135deg,#1DB88A,#00CEC9)',
+  title:'Using Memrise at Home — A Parent\'s Guide',
+  excerpt:'Simple tips for parents and carers on how to use Memrise with your child for 5–10 minutes each day.',
+  author:'Memrise Team', date:'For Parents & Carers',
+  tagColor:'#1DB88A',
+  content:`
+<div class="article-hero" style="background:linear-gradient(135deg,#1DB88A,#00CEC9)">👨‍👩‍👧</div>
+<span class="article-tag" style="background:#1DB88A">For Parents</span>
+<h1 class="article-title">Using Memrise at Home — A Parent's Guide</h1>
+<div class="article-meta">👨‍👩‍👧 For Parents & Carers · 4 min read</div>
+<div class="article-body">
+<p>Memrise is designed for children with Intellectual Disabilities aged 6–8. You do not need any special training to use it. Here is how to get started at home.</p>
+<h2>🕐 How Long Should We Use It?</h2>
+<p>We recommend <strong>5–10 minutes per day</strong>, three to five times a week. Short sessions work best for children with ID. Stop if your child becomes tired or frustrated.</p>
+<h2>🌟 How to Start a Session</h2>
+<div class="step-box"><div class="step-num">1</div><div class="step-content"><strong>Open the app</strong>Open the HTML file in any web browser on a phone, tablet or computer. No internet needed after first load.</div></div>
+<div class="step-box"><div class="step-num">2</div><div class="step-content"><strong>Let your child choose</strong>Ask your child to pick a topic card from the Home screen. Giving them choice builds confidence.</div></div>
+<div class="step-box"><div class="step-num">3</div><div class="step-content"><strong>Tap together</strong>Let your child tap the word cards. The app will read each word aloud. You can repeat the word together.</div></div>
+<div class="step-box"><div class="step-num">4</div><div class="step-content"><strong>Press "I Know It!"</strong>When your child knows a word, help them press the ⭐ I Know It! button. Celebrate together when a star appears!</div></div>
+<h2>💡 Tips for Home Use</h2>
+<ul>
+<li>Link words to real life: when you see an apple in the kitchen, open the app and show "apple" in the Food section</li>
+<li>Use the Progress screen together at the end of each session to count stars earned</li>
+<li>Let your child tap the 🔊 "Hear it again!" button as many times as they want — repetition is key for children with ID</li>
+<li>Try a routine: same time each day works best, such as after school or before dinner</li>
+<li>Do not pressure your child to learn quickly — go at their pace and praise every effort</li>
+</ul>
+<div class="tip-box" style="background:#E6FAF5;border-left:4px solid #1DB88A"><strong>💡 Remember</strong>Every star earned is a real achievement. Celebrate them all, no matter how small they seem!</div>
+<h2>🎤 Voice Commands</h2>
+<p>You can also use the microphone button to navigate with your voice. This is especially helpful for children who find tapping difficult. Just say a topic name like "animals" or "food" and the app will navigate there.</p>
+</div>
+`
+ },
+ {
+  id:4, tag:'Guide', audience:'Teacher',
+  banner:'🧠', bannerBg:'linear-gradient(135deg,#FF8C42,#FDCB6E)',
+  title:'Teaching Vocabulary to Students with ID — 5 Key Strategies',
+  excerpt:'Evidence-based approaches for building vocabulary with students with Intellectual Disabilities, including how Memrise supports each strategy.',
+  author:'Memrise Team', date:'Professional Development',
+  tagColor:'#FF8C42',
+  content:`
+<div class="article-hero" style="background:linear-gradient(135deg,#FF8C42,#FDCB6E)">🧠</div>
+<span class="article-tag" style="background:#FF8C42">Teacher Guide</span>
+<h1 class="article-title">Teaching Vocabulary to Students with ID — 5 Key Strategies</h1>
+<div class="article-meta">👩‍🏫 Professional Development · 6 min read</div>
+<div class="article-body">
+<p>Building vocabulary is one of the most important goals in supporting students with Intellectual Disabilities. Research shows that students with ID can acquire new vocabulary when instruction is systematic, multi-sensory, and repeated across settings.</p>
+<h2>Strategy 1: Multi-Sensory Learning</h2>
+<p>Students with ID benefit greatly from engaging multiple senses simultaneously. Memrise supports this by combining visual (emoji picture), auditory (text-to-speech), and interactive (tap) modalities for every word.</p>
+<div class="tip-box" style="background:#FFF3EA;border-left:4px solid #FF8C42"><strong>💡 In the Classroom</strong>After using Memrise to introduce "apple," bring a real apple to class. Have students see it, smell it, and taste it while saying the word.</div>
+<h2>Strategy 2: Repetition Across Contexts</h2>
+<p>New words need to be encountered many times — research suggests 10–15 exposures — before they become part of a student's vocabulary. Memrise's text-to-speech "Hear it again!" button allows unlimited repetition.</p>
+<div class="tip-box" style="background:#FFF3EA;border-left:4px solid #FF8C42"><strong>💡 Classroom Tip</strong>Revisit the same words across 3–4 sessions before expecting mastery. Use the category filters to return to the same set of words.</div>
+<h2>Strategy 3: Meaningful Context</h2>
+<p>Words are learned best when they are embedded in meaningful, relevant contexts. Each word in Memrise includes a simple example sentence that uses the word in a real situation relevant to a child's daily life.</p>
+<h2>Strategy 4: Positive Reinforcement</h2>
+<p>The star reward system in Memrise provides immediate positive feedback for every word learned. Milestones trigger a confetti celebration. This operant reinforcement is particularly effective for students with ID.</p>
+<div class="tip-box" style="background:#FFF3EA;border-left:4px solid #FF8C42"><strong>💡 Extend the Reward</strong>Add a physical sticker chart in the classroom that mirrors the digital stars. Tangible rewards reinforce the digital ones.</div>
+<h2>Strategy 5: Choice and Autonomy</h2>
+<p>Allowing students with ID to choose their learning topic significantly increases on-task behaviour. Memrise's domain selection on the Home screen gives students clear, accessible choices with large picture tiles.</p>
+<h2>Recommended Session Structure</h2>
+<ul>
+<li><strong>Minutes 1–2:</strong> Open Progress screen together, review stars earned</li>
+<li><strong>Minutes 2–5:</strong> Student chooses a domain, teacher selects a subcategory</li>
+<li><strong>Minutes 5–9:</strong> Explore 5–8 word cards, tap "Hear it again!" multiple times</li>
+<li><strong>Minute 10:</strong> Press "I Know It!" for mastered words, count new stars</li>
+</ul>
+</div>
+`
+ },
+ {
+  id:5, tag:'Guide', audience:'Parent',
+  banner:'⭐', bannerBg:'linear-gradient(135deg,#FDCB6E,#F9CA24)',
+  title:'Understanding the Star Reward System',
+  excerpt:'How the stars and milestones work in Memrise, and how to use them to motivate your child or student.',
+  author:'Memrise Team', date:'For Everyone',
+  tagColor:'#F9CA24',
+  content:`
+<div class="article-hero" style="background:linear-gradient(135deg,#FDCB6E,#F9CA24)">⭐</div>
+<span class="article-tag" style="background:#E6A817;color:#2d3436">Rewards Guide</span>
+<h1 class="article-title">Understanding the Star Reward System ⭐</h1>
+<div class="article-meta">⭐ For Everyone · 3 min read</div>
+<div class="article-body">
+<p>The star system in Memrise is designed to motivate children to keep learning, celebrate achievement, and track progress in a visual and rewarding way.</p>
+<h2>How Stars Are Earned</h2>
+<p>Every time a student presses the <strong>⭐ I Know It!</strong> button on a word card, they earn one star. Each word can only be counted once, so the total number of stars reflects genuine vocabulary acquisition.</p>
+<h2>Milestone Celebrations</h2>
+<p>Special celebrations happen at key milestones:</p>
+<ul>
+<li>⭐ <strong>1 star</strong> — "First Word!" — the very first word learned</li>
+<li>⭐⭐ <strong>5 stars</strong> — "Word Explorer!"</li>
+<li>⭐⭐⭐ <strong>10 stars</strong> — "Word Champion!"</li>
+<li>⭐⭐⭐⭐ <strong>20 stars</strong> — "Super Learner!"</li>
+<li>⭐⭐⭐⭐⭐ <strong>30 stars</strong> — "Word Wizard!"</li>
+<li>And many more up to 200 stars!</li>
+</ul>
+<p>At each milestone, a confetti animation plays and the device vibrates (on mobile). This multi-sensory celebration is designed to be exciting and rewarding for children with ID.</p>
+<h2>The Progress Screen</h2>
+<p>On the Progress screen, students can see their star total, a large progress ring showing overall completion, and individual topic progress bars. Reviewing progress together is a great way to build pride and motivation.</p>
+<div class="tip-box" style="background:#FFFAEB;border-left:4px solid #FDCB6E"><strong>💡 Tip for Teachers & Parents</strong>Print a copy of the Progress screen each week and let students colour it in physically. This tangible record of achievement can be pinned to a wall to celebrate their journey.</div>
+</div>
+`
+ },
+ {
+  id:6, tag:'Student', audience:'Student',
+  banner:'🎤', bannerBg:'linear-gradient(135deg,#0984E3,#74B9FF)',
+  title:'Using Your Voice in Memrise — For Students',
+  excerpt:'Did you know you can talk to Memrise? Here is how to use the microphone to find words and topics!',
+  author:'Memrise Team', date:'For Young Learners',
+  tagColor:'#0984E3',
+  content:`
+<div class="article-hero" style="background:linear-gradient(135deg,#0984E3,#74B9FF)">🎤</div>
+<span class="article-tag" style="background:#0984E3">For Students</span>
+<h1 class="article-title">Talk to Memrise! 🎤</h1>
+<div class="article-meta">👧 For Students · Easy to read</div>
+<div class="article-body">
+<p>You can use your voice to find words! This is really cool. Here is how to do it.</p>
+<h2>Step 1 — Find the Microphone Button 🎤</h2>
+<p>On the Home screen, look for the button that says <strong>"Tap to use your voice!"</strong> with a microphone 🎤 picture. Press it!</p>
+<h2>Step 2 — Wait for the Red Button 🔴</h2>
+<p>When the button turns red, the app is listening! You will also see a message that says "Listening…"</p>
+<h2>Step 3 — Say Something! 💬</h2>
+<p>Now say one of these things out loud:</p>
+<ul>
+<li>Say <strong>"animals"</strong> to go to the Animals topic</li>
+<li>Say <strong>"food"</strong> to go to the Food topic</li>
+<li>Say <strong>"colours"</strong> to go to the Colours topic</li>
+<li>Say any word like <strong>"elephant"</strong> or <strong>"apple"</strong> to see that word!</li>
+<li>Say <strong>"stars"</strong> to see how many stars you have!</li>
+</ul>
+<div class="tip-box" style="background:#E5F3FF;border-left:4px solid #0984E3"><strong>💡 Top Tip!</strong>Speak clearly and not too fast. The app will try its best to understand you!</div>
+<h2>Step 4 — Press the Button Again to Stop 🛑</h2>
+<p>When you are finished using your voice, press the microphone button again to stop. The button will go back to its normal colour.</p>
+</div>
+`
+ },
+];
+
+/* ═════════════════════ STATE ═════════════════════ */
+let currentDomain=DOMAINS[0].id;
+let currentSubcat='All';
+let searchQuery='';
+let totalStars=0;
+let learnedWords={};
+let recentLearned=[];
+let currentPopupKey='';
+let currentPopupWord='';
+let currentPopupSentence='';
+let currentBlogFilter='All';
+let currentArticleId=null;
+let recognition=null, voiceOn=false;
+
+/* ═════════════════════ HELPERS ═════════════════════ */
+const getDomain=id=>DOMAINS.find(d=>d.id===id);
+const getAllWords=()=>DOMAINS.flatMap(d=>d.words.map(w=>({...w,domainId:d.id,domainLabel:d.label,domainColor:d.color,domainLight:d.light})));
+const isLearned=(dId,w)=>!!learnedWords[dId+'_'+w];
+const getLearned=()=>Object.keys(learnedWords).length;
+const getTotal=()=>getAllWords().length;
+function lighten(hex){
+  const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  return '#'+[Math.min(255,r+55),Math.min(255,g+55),Math.min(255,b+55)].map(v=>v.toString(16).padStart(2,'0')).join('');
+}
+const esc=s=>s.replace(/'/g,"\\'");
+
+/* ═════════════════════ PAGE NAVIGATION ═════════════════════ */
+function goPage(name, btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('show'));
+  document.getElementById('page-'+name).classList.add('show');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  else document.querySelector(`[data-page="${name}"]`)?.classList.add('active');
+  if(name==='progress') renderProgressPage();
+  if(name==='learn') renderLearnPage();
+  if(name==='blog') renderBlogList();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ═════════════════════ HOME PAGE ═════════════════════ */
+function buildHomeDomainGrid(){
+  const el=document.getElementById('homeDomainGrid');
+  el.innerHTML=DOMAINS.map(d=>{
+    const learned=d.words.filter(w=>learnedWords[d.id+'_'+w.w]).length;
+    const pct=Math.round(learned/d.words.length*100);
+    return `<div class="domain-card" style="background:linear-gradient(135deg,${d.color},${lighten(d.color)})"
+      onclick="goLearnDomain('${d.id}')">
+      <span class="dc-emoji">${d.icon}</span>
+      <div class="dc-name">${d.label}</div>
+      <div class="dc-count">${d.words.length} words · ${learned} learned</div>
+      <div class="dc-prog"><div class="dc-prog-fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function goLearnDomain(id){
+  currentDomain=id;currentSubcat='All';searchQuery='';
+  document.getElementById('searchInput').value='';
+  document.getElementById('searchClear').classList.remove('show');
+  goPage('learn',null);
+}
+
+/* ═════════════════════ LEARN PAGE ═════════════════════ */
+function renderLearnPage(){
+  buildDomainSelector();
+  buildSubcatRow();
+  buildWordGrid();
+}
+
+function buildDomainSelector(){
+  const row=document.getElementById('domainSelectorRow');
+  row.innerHTML=DOMAINS.map(d=>{
+    const active=d.id===currentDomain&&!searchQuery;
+    return `<div class="ds-tile ${active?'active':''}"
+      style="${active?`background:${d.color};color:white;border-color:${d.color}`:`border-color:#f0f0f0;color:${d.color}`}"
+      onclick="switchDomain('${d.id}')">
+      <span class="dst-emoji">${d.icon}</span>
+      <span class="dst-label" style="${active?'color:white':''}">${d.label}</span>
+    </div>`;
+  }).join('');
+}
+
+function buildSubcatRow(){
+  const domain=getDomain(currentDomain);
+  if(!domain||searchQuery){document.getElementById('subcatRow').innerHTML='';return;}
+  const all=['All',...domain.subcats];
+  document.getElementById('subcatRow').innerHTML=all.map(sc=>`
+    <button class="sc-btn ${sc===currentSubcat?'active':''}"
+      style="${sc===currentSubcat?`background:${domain.color};color:white;border-color:${domain.color}`:''}"
+      onclick="switchSubcat('${sc}')">${sc}</button>`).join('');
+}
+
+function getFilteredWords(){
+  if(searchQuery.length>1){
+    const q=searchQuery.toLowerCase();
+    return getAllWords().filter(w=>w.w.toLowerCase().includes(q)||w.d.toLowerCase().includes(q)||w.cat.toLowerCase().includes(q));
+  }
+  const d=getDomain(currentDomain);
+  if(!d)return[];
+  let words=d.words.map(w=>({...w,domainId:d.id,domainLabel:d.label,domainColor:d.color,domainLight:d.light}));
+  if(currentSubcat!=='All') words=words.filter(w=>w.cat===currentSubcat);
+  return words;
+}
+
+function buildWordGrid(){
+  requestAnimationFrame(()=>_buildWordGrid());
+}
+function _buildWordGrid(){
+  const words=getFilteredWords();
+  const el=document.getElementById('wordGrid');
+  if(!words.length){
+    el.innerHTML=`<div class="empty-state"><span class="es-emoji">🔍</span><p>No words found for "<b>${searchQuery}</b>"</p></div>`;
+    return;
+  }
+  el.innerHTML=words.map(w=>{
+    const key=w.domainId+'_'+w.w;
+    const learned=learnedWords[key];
+    const bg=learned?'linear-gradient(135deg,#00B894,#00CEC9)':`linear-gradient(135deg,${w.domainColor},${lighten(w.domainColor)})`;
+    return `<div class="wcard ${learned?'learned':''}" style="background:${bg}"
+      onclick="openWord('${w.domainId}','${esc(w.w)}')">
+      ${learned?'<div class="wc-learned-badge">✓</div>':''}
+      <span class="wc-emoji">${w.e}</span>
+      <div class="wc-word">${w.w}</div>
+      <div class="wc-cat">${w.cat}</div>
+    </div>`;
+  }).join('');
+}
+
+function switchDomain(id){
+  currentDomain=id;currentSubcat='All';searchQuery='';
+  document.getElementById('searchInput').value='';
+  document.getElementById('searchClear').classList.remove('show');
+  renderLearnPage();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function switchSubcat(sc){currentSubcat=sc;buildSubcatRow();buildWordGrid();}
+function onSearch(v){
+  searchQuery=v.trim();
+  document.getElementById('searchClear').classList.toggle('show',searchQuery.length>0);
+  buildDomainSelector();buildSubcatRow();buildWordGrid();
+}
+function clearSearch(){
+  searchQuery='';document.getElementById('searchInput').value='';
+  document.getElementById('searchClear').classList.remove('show');
+  renderLearnPage();
+}
+
+/* ═════════════════════ WORD POPUP ═════════════════════ */
+function openWord(domainId, wordStr){
+  const d=getDomain(domainId);
+  const w=d.words.find(x=>x.w===wordStr);
+  if(!w)return;
+  currentPopupKey=domainId+'_'+wordStr;
+  currentPopupWord=wordStr;
+  // strip HTML tags from example sentence to get plain text for TTS
+  const plainSentence=w.ex.replace(/<[^>]+>/g,'');
+  currentPopupSentence=plainSentence;
+  // badge
+  const badge=document.getElementById('popBadge');
+  badge.textContent=d.icon+' '+d.label+' · '+w.cat;
+  badge.style.background=d.color;
+  // emoji, word, type
+  document.getElementById('popEmoji').textContent=w.e;
+  document.getElementById('popWord').textContent=w.w;
+  document.getElementById('popType').textContent=w.t;
+  // def box
+  const defBox=document.getElementById('popDefBox');
+  defBox.style.background=d.light;
+  defBox.style.borderLeft=`4px solid ${d.color}`;
+  document.getElementById('popDef').textContent=w.d;
+  // example
+  document.getElementById('popEx').innerHTML=w.ex;
+  // say word button colour
+  document.getElementById('popSayBtn').style.background=`linear-gradient(135deg,${d.color},${lighten(d.color)})`;
+  // know widget
+  const knowWidget=document.getElementById('knowWidget');
+  const knowWrap=document.getElementById('knowIconWrap');
+  const knowLabel=document.getElementById('knowLabel');
+  if(learnedWords[currentPopupKey]){
+    knowWidget.style.background='linear-gradient(135deg,#00B894,#00CEC9)';
+    knowWrap.textContent='✓';
+    knowLabel.textContent='Learned!';
+  } else {
+    knowWidget.style.background=`linear-gradient(135deg,${d.color},${lighten(d.color)})`;
+    knowWrap.textContent='⭐';
+    knowLabel.textContent='I Know It!';
+  }
+  // sheet border accent
+  document.getElementById('popupSheet').style.borderTop=`6px solid ${d.color}`;
+  document.getElementById('wordPopup').classList.add('show');
+  // auto-speak word on open
+  sayTTS(wordStr,0.72,1.1);
+}
+
+function closePopupBg(e){if(e.target.id==='wordPopup')closePopup();}
+function closePopup(){document.getElementById('wordPopup').classList.remove('show');}
+function sayCurrentWord(){sayTTS(currentPopupWord,0.72,1.1);}
+function sayCurrentSentence(){sayTTS(currentPopupSentence,0.78,1.05);}
+function sayWord(word){sayTTS(word,0.72,1.1);}
+function sayTTS(text,rate,pitch){
+  if('speechSynthesis' in window){
+    window.speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.rate=rate; u.pitch=pitch; u.volume=1;
+    window.speechSynthesis.speak(u);
+  }
+}
+
+function markLearned(){
+  const alreadyLearned=learnedWords[currentPopupKey];
+  if(!alreadyLearned){
+    learnedWords[currentPopupKey]=true;
+    totalStars++;
+    // recent list
+    const domain=getDomain(currentPopupKey.split('_')[0]);
+    const word=getAllWords().find(w=>currentPopupKey===w.domainId+'_'+w.w);
+    if(word) recentLearned.unshift({...word,learnedAt:Date.now()});
+    if(recentLearned.length>20) recentLearned.pop();
+    checkMilestone(currentPopupWord,domain);
+  }
+  // update widget
+  const knowWidget=document.getElementById('knowWidget');
+  document.getElementById('knowIconWrap').textContent='✓';
+  document.getElementById('knowLabel').textContent='Brilliant!';
+  knowWidget.style.background='linear-gradient(135deg,#00B894,#00CEC9)';
+  if('vibrate' in navigator)navigator.vibrate([40,20,40]);
+  // update home grid
+  buildHomeDomainGrid();
+  document.getElementById('homeStarNum').textContent=totalStars;
+  setTimeout(()=>{closePopup();buildWordGrid();},520);
+}
+
+/* ═════════════════════ REWARDS ═════════════════════ */
+const MILESTONES=[
+  {at:1,t:'First Word! 🌟',s:'Amazing — you learned your first word!'},
+  {at:5,t:'Word Explorer! 🗺️',s:'5 words learned — you are on fire!'},
+  {at:10,t:'Word Champion! 🏆',s:'10 words — you are incredible!'},
+  {at:20,t:'Super Learner! 🚀',s:'20 words — keep going, superstar!'},
+  {at:30,t:'Word Wizard! 🪄',s:'30 words — you are a real wizard!'},
+  {at:50,t:'Half Century! 💫',s:'50 words — you are unstoppable!'},
+  {at:75,t:'Word Master! 👑',s:'75 words — you are amazing!'},
+  {at:100,t:'Century Star! 🌈',s:'100 words — you are a champion learner!'},
+];
+
+function checkMilestone(word,domain){
+  const m=MILESTONES.find(x=>x.at===totalStars);
+  if(m){showRewardPopup(m.t,m.s,Math.min(totalStars,5));}
+  else showToast(`⭐ +1 Star! You learned "${word}"!`);
+}
+function showRewardPopup(title,sub,numStars){
+  document.getElementById('rewardTitle').textContent=title;
+  document.getElementById('rewardSub').textContent=sub;
+  document.getElementById('rewardStars').textContent='⭐'.repeat(Math.max(1,numStars));
+  document.getElementById('rewardBg').classList.add('show');
+  launchConfetti();
+  if('vibrate' in navigator)navigator.vibrate([80,40,80,40,160]);
+}
+function closeReward(){
+  document.getElementById('rewardBg').classList.remove('show');
+  document.getElementById('confettiWrap').innerHTML='';
+}
+function launchConfetti(){
+  const wrap=document.getElementById('confettiWrap');wrap.innerHTML='';
+  const cols=['#FF6B9D','#FFD93D','#6C5CE7','#00B894','#FF8C42','#74B9FF','#A29BFE','#00CEC9'];
+  for(let i=0;i<70;i++){
+    const c=document.createElement('div');c.className='cf';
+    c.style.cssText=`left:${Math.random()*100}%;background:${cols[i%cols.length]};animation-duration:${1.4+Math.random()*1.6}s;animation-delay:${Math.random()*.5}s;border-radius:${Math.random()>.5?'50%':'2px'};width:${6+Math.random()*8}px;height:${6+Math.random()*8}px`;
+    wrap.appendChild(c);
+  }
+  setTimeout(()=>wrap.innerHTML='',3200);
+}
+
+/* ═════════════════════ PROGRESS PAGE ═════════════════════ */
+function renderProgressPage(){
+  const learned=getLearned(), total=getTotal();
+  const pct=total?Math.round(learned/total*100):0;
+  document.getElementById('ph-total-learned').textContent=learned;
+  document.getElementById('ph-stars').textContent=totalStars;
+  // ring
+  const circumference=2*Math.PI*76;
+  const offset=circumference-(pct/100*circumference);
+  document.getElementById('ringFill').style.strokeDashoffset=offset;
+  document.getElementById('ringPct').textContent=pct+'%';
+  const msgs=['Keep going — you can do it! 🚀','Great start — keep learning! 🌟','You\'re doing so well! 🎉','Almost halfway there! 💪','Over halfway — amazing! 🌈','Nearly there — wow! 🔥','Almost complete — you legend! 👑','You know everything — incredible! 🎖️'];
+  document.getElementById('ringSubLabel').textContent=msgs[Math.floor(pct/13)]||msgs[0];
+  // domain cards
+  document.getElementById('dpGrid').innerHTML=DOMAINS.map(d=>{
+    const dLearned=d.words.filter(w=>learnedWords[d.id+'_'+w.w]).length;
+    const dPct=Math.round(dLearned/d.words.length*100);
+    return `<div class="dp-card">
+      <div class="dp-emoji" style="background:${d.light}">${d.icon}</div>
+      <div class="dp-info">
+        <div class="dp-name">${d.label}</div>
+        <div class="dp-sub">${dLearned} of ${d.words.length} words learned</div>
+        <div class="dp-bar-track"><div class="dp-bar-fill" style="width:${dPct}%;background:${d.color}"></div></div>
+        <div class="dp-count" style="color:${d.color}">${dPct}% complete</div>
+      </div>
+    </div>`;
+  }).join('');
+  // recent
+  const rl=document.getElementById('recentList');
+  if(!recentLearned.length){
+    rl.innerHTML='<div style="text-align:center;padding:24px;color:#b2bec3;font-weight:700;font-size:14px">Learn your first word to see it here! 🌟</div>';
+    return;
+  }
+  rl.innerHTML=recentLearned.slice(0,15).map(w=>`
+    <div class="recent-item" onclick="goLearnDomain('${w.domainId}')">
+      <span class="ri-emoji">${w.e}</span>
+      <div class="ri-info">
+        <div class="ri-word">${w.w}</div>
+        <div class="ri-domain" style="color:${w.domainColor}">${w.domainLabel} · ${w.cat}</div>
+      </div>
+      <span class="ri-arrow">›</span>
+    </div>`).join('');
+}
+
+/* ═════════════════════ BLOG ═════════════════════ */
+function renderBlogList(){
+  const grid=document.getElementById('blogGrid');
+  const posts=currentBlogFilter==='All'?BLOG_POSTS:BLOG_POSTS.filter(p=>p.audience===currentBlogFilter||p.tag===currentBlogFilter);
+  grid.innerHTML=posts.map(p=>`
+    <div class="blog-post" onclick="openBlogPost(${p.id})">
+      <div class="bp-banner" style="background:${p.bannerBg}">
+        ${p.banner}
+        <span class="bp-tag" style="background:${p.tagColor}">${p.tag}</span>
+      </div>
+      <div class="bp-body">
+        <div class="bp-title">${p.title}</div>
+        <div class="bp-excerpt">${p.excerpt}</div>
+        <div class="bp-meta">✍️ ${p.author} · 📅 ${p.date}</div>
+        <button class="bp-read-btn" style="background:${p.tagColor}">
+          Read More →
+        </button>
+      </div>
+    </div>`).join('');
+}
+
+function filterBlog(filter, btn){
+  currentBlogFilter=filter;
+  document.querySelectorAll('.blog-tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  renderBlogList();
+}
+
+function openBlogPost(id){
+  const post=BLOG_POSTS.find(p=>p.id===id);
+  if(!post)return;
+  document.getElementById('articleContent').innerHTML=post.content;
+  document.getElementById('blogListView').classList.add('hide');
+  document.getElementById('articleView').classList.add('show');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function closeBlogArticle(){
+  document.getElementById('articleView').classList.remove('show');
+  document.getElementById('blogListView').classList.remove('hide');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ═════════════════════ VOICE ═════════════════════ */
+function initVoice(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){showToast('🎤 Voice not supported in this browser');return false;}
+  recognition=new SR();
+  recognition.continuous=true;recognition.interimResults=false;recognition.lang='en-US';
+  recognition.onresult=e=>{
+    const t=e.results[e.results.length-1][0].transcript.toLowerCase().trim();
+    document.getElementById('voiceBarTxt').textContent=`Heard: "${t}"`;
+    handleVoiceCmd(t);
+  };
+  recognition.onerror=()=>{voiceOn=false;updateVoiceUI();};
+  recognition.onend=()=>{if(voiceOn)try{recognition.start();}catch(err){}};
+  return true;
+}
+const VCMAP={body:['body','my body','feelings','health'],animals:['animal','animals','pets','insects','bugs'],food:['food','eating','fruit','fruits','vegetables','drink','drinks'],school:['school','learning','classroom','numbers'],home:['home','family','house','clothes'],nature:['nature','weather','plants','space','seasons'],colours:['colour','colors','colours','shapes','sizes'],verbs:['action','actions','verbs','doing','movement'],transport:['transport','vehicle','vehicles','cars','travel'],community:['community','jobs','people','places','safety'],time:['time','days','months','calendar']};
+function handleVoiceCmd(text){
+  for(const [id,triggers] of Object.entries(VCMAP)){
+    if(triggers.some(t=>text.includes(t))){goLearnDomain(id);showToast(`🎤 Going to ${getDomain(id).label}!`);return;}
+  }
+  const match=getAllWords().find(w=>text.includes(w.w.toLowerCase()));
+  if(match){openWord(match.domainId,match.w);showToast(`🎤 Found: ${match.w}!`);return;}
+  if(text.includes('star')||text.includes('reward')||text.includes('progress')){goPage('progress',null);return;}
+  if(text.includes('blog')||text.includes('help')||text.includes('guide')){goPage('blog',null);return;}
+  showToast(`🎤 Heard: "${text}" — try a topic name!`);
+}
+function toggleVoice(){
+  if(!recognition&&!initVoice())return;
+  voiceOn=!voiceOn;
+  if(voiceOn){try{recognition.start();}catch(e){}} else {try{recognition.stop();}catch(e){}}
+  updateVoiceUI();
+}
+function updateVoiceUI(){
+  const btn=document.getElementById('voiceBtn');
+  const bar=document.getElementById('voiceBar');
+  if(voiceOn){btn.classList.add('on');document.getElementById('voiceBtnTxt').textContent='Listening… speak now!';bar.classList.add('show');}
+  else{btn.classList.remove('on');document.getElementById('voiceBtnTxt').textContent='Tap to use your voice!';bar.classList.remove('show');}
+}
+
+/* ═════════════════════ TOAST ═════════════════════ */
+let toastTimer=null;
+function showToast(msg){
+  clearTimeout(toastTimer);
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  toastTimer=setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+/* ═════════════════════ INIT ═════════════════════ */
+window.addEventListener('load',()=>{
+  requestAnimationFrame(()=>{
+    buildHomeDomainGrid();
+    setTimeout(()=>document.getElementById('loadScreen').classList.add('gone'),400);
+    });
+});
+</script>
+</body>
+</html>
